@@ -1,124 +1,274 @@
+
 # 🚔 Sistema de Gestión Policial
 
-Aplicación web **full stack** de gestión policial desarrollada en **Java 21**, con **Spring Boot** en el backend, **Vaadin** en el frontend y **MySQL** como base de datos. Permite administrar entidades bancarias, personal, asaltos, casos judiciales y contratos de vigilancia mediante una interfaz web conectada a una API REST.
+Aplicación web **full stack** de gestión policial desarrollada en **Java 21**, con **Spring Boot** en el backend, **Vaadin** en el frontend y **MySQL** como base de datos.
 
-## 🌐 Aplicación en línea
+Permite administrar entidades bancarias, sucursales, usuarios, asaltantes, bandas, asaltos, casos judiciales, sentencias, contratos de vigilancia y defensa judicial mediante una interfaz web conectada a una API REST.
 
-🚀 **[Acceder al Sistema de Gestión Policial](https://sistemapolicia.onrender.com/)**
+El sistema está diseñado siguiendo los principios de **Programación Orientada a Objetos (POO)**, **SOLID**, separación de responsabilidades y arquitectura por capas.
 
-La aplicación está desplegada en la nube: **frontend en Render** y **backend y base de datos MySQL en DockHosting**. La instancia gratuita del frontend puede tardar unos segundos en iniciar tras un período de inactividad.
-
-### 🔑 Acceso de prueba
-
-Para explorar las funcionalidades del sistema en modo solo lectura, utilizá:
-
-- **Usuario:** `CHU00001`
-- **Contraseña:** `chusma`
-
-Para más permisos, investigar 🔎 o consultar ☎️ a los desarroladores.
-
-## 📌 Incluye
+## 📌 Funcionalidades
 
 - 🏦 Gestión de entidades bancarias y sucursales.
-- 👮 Gestión de usuarios, vigilantes y jueces.
-- 🔍 Asaltantes, bandas y asaltos.
-- ⚖️ Casos judiciales y sentencias de asaltantes.
-- 🛡️ Contratos de vigilancia.
-- 🖥️ Interfaz web interactiva desarrollada con Vaadin.
-- 🌐 API REST con operaciones CRUD, DTOs, Services y Repositories.
-- ♻️ Baja lógica y conservación del historial.
-- 🔑 Generación automática de códigos.
-- 🔎 Consultas de entidades relacionadas.
+- 👮 Gestión de usuarios, roles y permisos configurables.
+- 🔍 Gestión de asaltantes, bandas y asaltos.
+- ⚖️ Gestión de jueces, casos judiciales y sentencias individuales.
+- 🛡️ Gestión de contratos de vigilancia.
+- 👨‍⚖️ Asignación, reasignación y desvinculación de abogados defensores.
+- 📂 Consulta de defendidos y sus casos judiciales.
+- 📄 Presentación y consulta de pruebas de defensa.
+- 📎 Incorporación y descarga de archivos adjuntos.
+- 🔑 Autenticación y autorización mediante permisos por entidad.
+- ⚙️ Habilitaciones profesionales configurables por rol.
+- ♻️ Baja lógica, reactivación y conservación del historial según las reglas de negocio.
+- 🔢 Generación automática de códigos identificatorios.
+- 🔎 Filtros dinámicos y consultas de entidades relacionadas.
 - ⚠️ Validaciones y manejo global de excepciones.
 - 📝 Auditoría de creación y modificación.
-- 🔐 Autenticación y autorización mediante Spring Security.
-- 🧪 Pruebas automatizadas de servicios, repositorios, controladores e integración.
+- 🧪 Pruebas automatizadas unitarias y de integración.
 
 ## 🛠️ Tecnologías
 
-- ☕ Java 21
-- 🌱 Spring Boot 4.1.1
-- 🖥️ Vaadin (frontend web)
-- 🗂️ Spring Data JPA
-- 💤 Hibernate
-- 🔐 Spring Security
-- 🐬 MySQL
-- 🐳 Docker y Docker Compose
-- ☁️ Render y DockHosting (despliegue en la nube)
-- 🔄 GitHub y despliegue automático (CI/CD)
-- 📦 Maven
-- 🧰 Lombok
-- 🧪 JUnit y Mockito
-- 🗄️ H2 para pruebas automatizadas
+- Java 21
+- Spring Boot 4.1.1
+- Vaadin 25.3.0
+- Spring Data JPA
+- Hibernate
+- Spring Security
+- MySQL
+- Apache PDFBox
+- Docker y Docker Compose
+- Git y GitHub
+- Maven
+- Lombok
+- JUnit y Mockito
+- H2 para pruebas automatizadas
 
-## 📁 Estructura
+## 📁 Estructura del proyecto
 
 El repositorio contiene dos aplicaciones independientes:
 
-- **`policia-backend/`**: API REST Spring Boot, organizada por capas: `controllers`, `DTOs`, `services`, `repositories`, `models`, `security`, `configs`, `validations`, `exceptions` y `utils`.
-- **`policia-frontend/`**: aplicación web Java con Spring Boot y Vaadin que consume la API del backend.
+- **`policia-backend/`**: API REST desarrollada con Spring Boot.
+- **`policia-frontend/`**: aplicación web desarrollada con Spring Boot y Vaadin.
 
 Ambas aplicaciones cuentan con configuración para ejecutarse en contenedores Docker.
 
-## 🚀 Instalación y ejecución local del backend
+### Arquitectura del backend
 
-**Requisitos:** JDK 21, Maven y un servidor MySQL en funcionamiento.
+El backend está organizado por capas:
 
-1. Clonar el repositorio y abrir la carpeta `policia-backend/` como proyecto Maven.
-2. En `policia-backend/src/main/resources/`, copiar `application-local-EXAMPLE.properties` y renombrar la copia a `application-local.properties`.
-3. Editar el archivo local con los datos de conexión a MySQL:
+| Componente | Responsabilidad |
+| --- | --- |
+| Controllers | Recepción de solicitudes HTTP y delegación de operaciones. |
+| DTOs | Transferencia y validación de datos. |
+| Services | Lógica de negocio y coordinación de operaciones. |
+| Repositories | Acceso y persistencia de datos. |
+| Models | Representación del dominio y encapsulamiento de reglas propias de las entidades. |
+| Security | Autenticación, autorización y control de acceso. |
+| Configs | Configuración de la aplicación. |
+| Validations | Validaciones específicas. |
+| Exceptions | Excepciones y tratamiento centralizado de errores. |
+| Utils | Funcionalidades auxiliares reutilizables. |
 
-   ```properties
-   DB_URL=jdbc:mysql://localhost:3306/policia_db?createDatabaseIfNotExist=true
-   DB_USERNAME=root
-   DB_PASSWORD=TU_PASSWORD
-   ```
+### Arquitectura del frontend
 
-4. Iniciar la aplicación desde el IDE o, dentro de `policia-backend/`, ejecutar:
+El frontend consume la API REST mediante clientes HTTP y utiliza componentes Vaadin para construir las interfaces de usuario.
 
-   ```bash
-   mvn spring-boot:run
-   ```
+Sus responsabilidades incluyen:
 
-La API queda disponible en `http://localhost:8080`.
+- Presentación de información.
+- Gestión de formularios y diálogos.
+- Validaciones de entrada.
+- Filtros dinámicos y paginación.
+- Gestión de la sesión del usuario.
+- Visualización de funcionalidades según los permisos disponibles.
+- Comunicación con el backend mediante DTOs y clientes HTTP.
 
-## 🗄️ Base de datos
+Las restricciones visuales complementan la seguridad, pero no reemplazan las validaciones y autorizaciones del backend.
 
-El proyecto utiliza **MySQL** y una base de datos llamada `policia_db`.
+## 🧩 Diseño orientado a objetos y SOLID
 
-### ⚙️ Configuración
+El diseño del sistema aplica los siguientes criterios:
 
-1. Copiar `application-local-EXAMPLE.properties` y renombrarlo como `application-local.properties`.
-2. Configurar `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` con las credenciales locales.
-3. Ejecutar la aplicación desde Spring Boot.
+- Encapsulamiento de atributos y reglas de negocio.
+- Separación de responsabilidades entre capas.
+- Delegación de operaciones.
+- Composición de objetos.
+- Uso de interfaces y polimorfismo cuando existe una necesidad concreta.
+- Inyección de dependencias.
+- Reutilización de componentes.
+- Protección de colecciones y estados internos.
+- Validación de invariantes antes de modificar entidades.
 
-### 🚀 Inicialización automática
+Se aplican los cinco principios SOLID:
 
-- La base de datos `policia_db` se crea automáticamente si no existe.
-- Hibernate genera o actualiza las tablas necesarias.
-- `InicializadorDatos` carga los datos iniciales automáticamente cuando corresponde.
-- **No es necesario ejecutar manualmente `data.sql`.**
+- **SRP:** separación de responsabilidades entre controladores, servicios, repositorios y entidades.
+- **OCP:** extensión de comportamientos mediante componentes especializados, como las reglas de baja de usuarios.
+- **LSP:** implementaciones compatibles con los contratos definidos por sus interfaces.
+- **ISP:** interfaces orientadas a responsabilidades específicas.
+- **DIP:** utilización de abstracciones e inyección de dependencias.
 
-El archivo `application-local.properties` está excluido de Git para proteger las credenciales.
+Se prioriza un diseño sencillo, mantenible y extensible, evitando abstracciones innecesarias.
 
+El código productivo del backend utiliza programación orientada a objetos tradicional. En los componentes Vaadin y las pruebas automatizadas se permite programación funcional cuando resulta apropiada.
 
 ## 🔐 Seguridad
 
-La API utiliza **HTTP Basic** y permisos de acceso:
+La API utiliza **Spring Security** con autenticación **HTTP Basic** y contraseñas almacenadas mediante **BCrypt**.
 
-- Usuarios con permiso `LECTURA` pueden realizar las consultas generales habilitadas.
-- Usuarios con `ESCRITURA` pueden acceder a las operaciones de modificación autorizadas.
-- Los vigilantes con `LECTURA_DATOS_PROPIOS` pueden consultar sus propios datos y contratos mediante los endpoints específicos, sin acceder a los de otros vigilantes.
+### Autenticación
 
-Ejemplo de consulta de contratos propios:
+Los usuarios se identifican mediante su código único y contraseña.
 
-```http
-GET /api/vigilantes/VIG00001/contratos
-```
+Para acceder al sistema, tanto el usuario como su rol deben encontrarse activos.
 
-Se requiere autenticación válida. Los permisos se comprueban en la configuración de seguridad y, donde corresponde, mediante autorización a nivel de método.
+El backend utiliza una política de sesiones sin estado (stateless), verificando la autenticación en cada solicitud.
 
-## 🔎 Consultas relacionadas
+### Roles y permisos
+
+Los roles son configurables y contienen permisos asociados a las entidades del sistema.
+
+Los tipos de permisos disponibles son:
+
+| Permiso | Descripción |
+| --- | --- |
+| `LECTURA` | Consulta general de registros autorizados. |
+| `ESCRITURA` | Operaciones de modificación autorizadas. |
+| `LECTURA_DATOS_PROPIOS` | Consulta restringida a registros vinculados al usuario autenticado. |
+| `CAMBIAR_CONTRASENA_PROPIA` | Modificación de la contraseña del propio usuario. |
+
+Las autorizaciones se determinan mediante permisos, no mediante nombres, códigos o identificadores de roles.
+
+Dos roles con los mismos permisos poseen las mismas autorizaciones, sin perjuicio de las restricciones de negocio y de acceso a registros particulares.
+
+El backend verifica los permisos de operación y el alcance de los datos accesibles.
+
+### Habilitaciones profesionales
+
+Los roles cuentan con habilitaciones independientes de los permisos:
+
+- `habilitadoParaDefensa`
+- `habilitadoParaVigilancia`
+
+Estas habilitaciones determinan si los usuarios pueden ejercer determinadas responsabilidades dentro del sistema.
+
+Las habilitaciones profesionales no reemplazan los permisos de acceso.
+
+No se permite retirar una habilitación cuando existen relaciones o compromisos vigentes que requieren dicha capacidad.
+
+### Control de acceso
+
+El sistema incorpora:
+
+- Verificación de usuarios y roles activos.
+- Autorización por entidad y operación.
+- Restricción de acceso a registros propios.
+- Validación de relaciones entre usuarios y registros.
+- Protección de endpoints.
+- Autorización a nivel de método.
+- Configuración de CORS.
+- Manejo centralizado de accesos denegados.
+- Gestión y cierre de sesiones en el frontend.
+
+Para despliegues públicos se requiere utilizar HTTPS y configurar adecuadamente las credenciales y variables de entorno.
+
+## 👨‍⚖️ Defensa judicial
+
+El sistema permite gestionar la representación legal de los asaltantes involucrados en casos judiciales.
+
+### Asignación de abogados defensores
+
+- Un asaltante puede tener un único abogado defensor asignado.
+- Un abogado defensor puede representar a varios asaltantes.
+- La asignación requiere el permiso de escritura sobre la entidad Asaltante.
+- El defensor debe ser un usuario activo, con rol activo y habilitación para ejercer la defensa.
+- Se permite asignar, reasignar y desvincular defensores.
+- La baja de un usuario desvincula sus defendidos cuando corresponde.
+- La reactivación no recupera automáticamente las asignaciones anteriores.
+
+### Consulta de defendidos
+
+Los usuarios autorizados para ejercer la defensa pueden consultar, según sus permisos y relaciones vigentes:
+
+- Datos de sus defendidos.
+- Casos judiciales en los que participan.
+- Información judicial correspondiente a cada defendido.
+- Sentencias individuales.
+- Pruebas de defensa presentadas.
+
+El acceso restringido a datos propios no permite consultar información privada de otros asaltantes.
+
+### Presentación de pruebas
+
+Las pruebas de defensa incluyen:
+
+- Descripción obligatoria.
+- Fecha de presentación registrada por el servidor.
+- Usuario autor de la presentación.
+- Asaltante defendido.
+- Caso judicial correspondiente.
+- Archivo adjunto opcional.
+
+La presentación requiere los permisos correspondientes, una asignación de defensa vigente y un caso judicial abierto.
+
+Las pruebas presentadas conservan su autoría y no pueden modificarse ni eliminarse mediante las operaciones disponibles del sistema.
+
+En caso de reasignación, el nuevo defensor puede consultar las pruebas anteriores de su defendido según sus permisos. El defensor anterior pierde el acceso derivado de la asignación.
+
+### Archivos adjuntos
+
+Se admite un archivo opcional por prueba, con un tamaño máximo de **2 MiB**.
+
+Formatos admitidos:
+
+- PDF
+- JPG / JPEG
+- PNG
+- TXT
+
+El backend valida el tamaño, formato y contenido del archivo.
+
+Los archivos se almacenan en MySQL y su descarga está protegida mediante las correspondientes reglas de autorización.
+
+## ⚖️ Casos judiciales y sentencias
+
+El sistema permite registrar casos judiciales asociados a asaltos y gestionar individualmente la situación judicial de cada asaltante involucrado.
+
+Cada sentencia contempla:
+
+- Estado de la sentencia.
+- Condición de condenado o no condenado.
+- Tiempo de condena cuando corresponde.
+
+Las reglas de negocio garantizan la coherencia entre la condición de condenado y el tiempo de condena.
+
+El estado de una sentencia se administra mediante operaciones específicas del dominio, evitando modificaciones arbitrarias.
+
+## ♻️ Estados, códigos y auditoría
+
+Las entidades aplicables permiten baja lógica mediante el atributo `activo`.
+
+El sistema contempla:
+
+- Validación de motivos de baja.
+- Reactivación cuando las reglas de negocio lo permiten.
+- Conservación del historial.
+- Control de relaciones y compromisos vigentes.
+- Restricción de la baja del propio usuario.
+- Desvinculación de defendidos cuando corresponde.
+- Restricción de baja de usuarios con contratos de vigilancia pendientes.
+
+Las reglas de baja se aplican según las relaciones y responsabilidades reales del usuario, independientemente del nombre de su rol.
+
+Los códigos públicos se generan automáticamente mediante prefijos y numeración, por ejemplo:
+
+- `SUC00001`
+- `VIG00001`
+- `ABO00001`
+
+El sistema registra fechas y usuarios de creación y modificación mediante mecanismos de auditoría.
+
+## 🔎 Consultas y filtros
 
 La API permite consultar, entre otras relaciones:
 
@@ -126,8 +276,111 @@ La API permite consultar, entre otras relaciones:
 - Asaltos por sucursal o asaltante.
 - Sucursales por entidad bancaria.
 - Casos judiciales por asaltante o juez.
+- Defendidos por abogado defensor.
+- Pruebas de defensa por asaltante y caso judicial.
 
-## 🧪 Pruebas
+Los filtros funcionales de búsqueda se realizan en el frontend sobre los registros autorizados.
+
+Las restricciones de seguridad y acceso a datos propios se aplican en el backend, evitando enviar información que el usuario no está autorizado a consultar.
+
+## 🚀 Instalación y ejecución local
+
+### Requisitos
+
+- JDK 21.
+- Maven o Maven Wrapper.
+- MySQL Server.
+- Git.
+
+### Clonar el repositorio
+
+```bash
+git clone https://github.com/mwojtasikINSPT/policia.git
+cd policia
+```
+
+### Backend
+
+1. Abrir la carpeta `policia-backend/` como proyecto Maven.
+
+2. En `policia-backend/src/main/resources/`, copiar el archivo `application-local-EXAMPLE.properties` y renombrar la copia como `application-local.properties`.
+
+3. Configurar los datos de conexión a MySQL:
+
+   ```properties
+   DB_URL=jdbc:mysql://localhost:3306/policia_db?createDatabaseIfNotExist=true
+   DB_USERNAME=root
+   DB_PASSWORD=TU_PASSWORD
+   ```
+
+4. Iniciar la aplicación desde el IDE o ejecutar, dentro de `policia-backend/`:
+
+   ```bash
+   mvn spring-boot:run
+   ```
+
+La API estará disponible en:
+
+```text
+http://localhost:8080/api
+```
+
+### Frontend
+
+1. Abrir la carpeta `policia-frontend/` como proyecto Maven.
+
+2. Verificar la dirección de conexión al backend.
+
+   La variable de entorno `BACKEND_URL` permite configurar la dirección de la API.
+
+   Para ejecución local:
+
+   ```text
+   http://localhost:8080/api
+   ```
+
+3. Iniciar la aplicación desde el IDE o ejecutar, dentro de `policia-frontend/`:
+
+   ```bash
+   mvn spring-boot:run
+   ```
+
+4. Acceder desde el navegador:
+
+   ```text
+   http://localhost:8081
+   ```
+
+## 🗄️ Base de datos
+
+El proyecto utiliza **MySQL** como sistema de persistencia.
+
+Para el desarrollo local se utiliza una base de datos denominada `policia_db`.
+
+### Inicialización automática
+
+- La base de datos local puede crearse automáticamente mediante la configuración de conexión.
+- Hibernate genera o actualiza las tablas necesarias.
+- `InicializadorDatos` carga los datos iniciales cuando la inicialización está habilitada y se cumplen las condiciones correspondientes.
+- Los datos iniciales incluyen información para realizar pruebas de uso del sistema.
+
+**No es necesario ejecutar manualmente `data.sql`.**
+
+Los archivos de configuración local que contienen credenciales están excluidos del seguimiento de Git.
+
+## 🧪 Pruebas automatizadas
+
+El proyecto cuenta con pruebas automatizadas de:
+
+- Entidades y reglas de negocio.
+- Servicios.
+- Repositorios.
+- Controladores.
+- Autenticación y autorización.
+- Integración.
+- Inicialización de la aplicación.
+
+### Ejecutar las pruebas
 
 Desde la carpeta `policia-backend/`:
 
@@ -135,27 +388,38 @@ Desde la carpeta `policia-backend/`:
 mvn test
 ```
 
-Las pruebas utilizan **H2**, de forma independiente de la base MySQL local. La carga de datos iniciales está deshabilitada en la configuración de pruebas.
+Desde la carpeta `policia-frontend/`:
 
-## ♻️ Estados, códigos y auditoría
+```bash
+mvn test
+```
 
-Las entidades aplicables permiten baja lógica mediante el campo `activo`. Se registran fechas y usuarios de creación y modificación cuando corresponde.
+Las pruebas del backend utilizan **H2** de forma independiente de la base MySQL local.
 
-Los códigos públicos se generan automáticamente con un prefijo, por ejemplo `SUC00004` o `VIG00001`.
+La carga de datos iniciales está deshabilitada en la configuración de pruebas del backend.
 
-Algunas actualizaciones permiten enviar solo los campos que se desean modificar, conservando los restantes.
+### Últimos resultados registrados
 
+| Componente | Pruebas aprobadas |
+| --- | ---: |
+| Backend | 601 |
+| Frontend | 1 |
+| **Total** | **602** |
+
+Las pruebas finalizaron sin errores ni fallos.
 
 ## 🐳 Contenedores Docker
 
-El proyecto está **dockerizado**: el backend y MySQL pueden levantarse con **Docker Compose**, mientras que el frontend dispone de su propio **Dockerfile**. Esto permite ejecutar los componentes en contenedores sin instalar Maven ni MySQL Server en el equipo anfitrión.
+El proyecto está preparado para ejecutarse mediante contenedores Docker.
 
-### 🚀 Iniciar con Docker
+El backend y MySQL pueden iniciarse con Docker Compose, mientras que el frontend dispone de su propio Dockerfile.
 
-1. Instalar y abrir Docker Desktop.
+### Iniciar el backend y MySQL
+
+1. Instalar e iniciar Docker Desktop.
 2. Clonar el repositorio.
-3. Dentro de `policia-backend/`, copiar `.env.example` y renombrar la copia a `.env`.
-4. Configurar una contraseña para MySQL en `.env`:
+3. Dentro de `policia-backend/`, copiar `.env.example` y renombrar la copia como `.env`.
+4. Configurar la contraseña de MySQL:
 
    ```env
    DB_PASSWORD=TU_PASSWORD
@@ -167,13 +431,17 @@ El proyecto está **dockerizado**: el backend y MySQL pueden levantarse con **Do
    docker compose up --build -d
    ```
 
-La API estará disponible en `http://localhost:8080`.
+La API estará disponible en:
 
-Docker crea automáticamente la base de datos `policia_db`. Hibernate genera las tablas y `InicializadorDatos` carga los datos iniciales.
+```text
+http://localhost:8080/api
+```
 
-**No es necesario ejecutar manualmente `data.sql`.**
+Docker configura la base de datos. Hibernate genera las tablas e `InicializadorDatos` carga los datos iniciales cuando corresponde.
 
-### 📋 Comandos útiles
+Los datos de MySQL se conservan mediante un volumen de Docker.
+
+### Comandos útiles
 
 Consultar el estado de los contenedores:
 
@@ -193,39 +461,35 @@ Detener los contenedores:
 docker compose down
 ```
 
-Los datos de MySQL se conservan mediante un volumen de Docker.
+### Frontend Vaadin
 
-### 🖥️ Frontend Vaadin
-
-El frontend se encuentra en `policia-frontend/` y consume los endpoints REST del backend. Su dirección de conexión se configura mediante la variable de entorno `BACKEND_URL` (por ejemplo, `http://localhost:8080/api` cuando el backend está disponible localmente).
-
-El frontend también puede construirse y ejecutarse mediante su `Dockerfile`, publicando el puerto `8081` y configurando `BACKEND_URL` según la ubicación del backend.
-
-## ☁️ Despliegue en producción
-
-| Componente | Plataforma | Dirección |
-| --- | --- | --- |
-| Frontend Vaadin | Render | [Abrir aplicación](https://sistemapolicia.onrender.com/) |
-| Backend REST | DockHosting | [API pública](https://grupog.dockhosting.cloud/api) |
-| Base de datos MySQL | DockHosting | Conexión privada desde el backend |
-
-Los servicios están vinculados a GitHub y tienen habilitado el **despliegue automático al publicar cambios en la rama conectada**. La aplicación desplegada funciona de forma independiente de Docker Desktop y de los equipos de desarrollo.
-
-### 💻 Ejecución sin Docker
-
-**Docker es opcional para el desarrollo local**, aunque el proyecto incluye su configuración de contenedores.
-
-El proyecto puede seguir ejecutándose desde NetBeans u otro IDE, utilizando MySQL Server local y MySQL Workbench.
-
-Para ello, seguir las instrucciones de **Instalación y ejecución** y **Base de datos** de este README.
+El frontend puede construirse y ejecutarse mediante su Dockerfile, publicando el puerto `8081` y configurando `BACKEND_URL` según la ubicación del backend.
 
 El archivo `.env` está excluido de Git para proteger las credenciales. Se proporciona `.env.example` como referencia.
 
+Docker es opcional para el desarrollo local. El proyecto también puede ejecutarse desde NetBeans, Visual Studio Code u otro IDE compatible con Java y Maven.
+
+## ☁️ Despliegue en la nube
+
+El proyecto está preparado para desplegar sus componentes de manera independiente:
+
+| Componente | Tecnología |
+| --- | --- |
+| Frontend | Spring Boot y Vaadin |
+| Backend | Spring Boot y API REST |
+| Base de datos | MySQL |
+
+Frontend: [enlace público de Railway.](https://sistema-policia.up.railway.app)
+Backend: API REST desplegada en Railway.
+Base de datos: MySQL en Railway.
+
+El sistema se encuentra desplegado en Railway con fines académicos. Su disponibilidad está sujeta a la vigencia del plan de prueba de la plataforma.
+
 ## 📚 Autoría y referencias
 
-Este proyecto fue desarrollado como trabajo académico para la cátedra de **Programación II** del profesor Miguel Silva, Tecnicatura en Informática Aplicada del INSPT UTN.
+Este proyecto fue desarrollado como trabajo académico para la cátedra de **Programación II** del profesor Miguel Silva, correspondiente a la **Tecnicatura en Informática Aplicada del INSPT UTN**.
 
-El diseño, la implementación, las decisiones técnicas y las pruebas fueron realizados por sus autores, utilizando como referencia el material bibliográfico proporcionado por la cátedra.
+El diseño, la implementación, las decisiones técnicas y las pruebas fueron realizados por sus autoras, utilizando como referencia el material bibliográfico proporcionado por la cátedra.
 
 Durante el desarrollo se utilizaron herramientas de **inteligencia artificial como apoyo** para consultas técnicas, resolución de errores y revisión de código.
 
