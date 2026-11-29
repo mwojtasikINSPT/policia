@@ -233,8 +233,8 @@ class ContratoVigilanciaServiceTest {
             contratoService.guardar(
                     crearDTO(LocalDate.now().plusDays(5))
             );
-            fail("Debía lanzar PersonaInactivaException");
-        } catch (PersonaInactivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
     }
@@ -272,8 +272,8 @@ class ContratoVigilanciaServiceTest {
             contratoService.guardar(
                     crearDTO(LocalDate.now().plusDays(5))
             );
-            fail("Debía lanzar SucursalYaCerradaException");
-        } catch (SucursalYaCerradaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
     }
@@ -367,8 +367,8 @@ class ContratoVigilanciaServiceTest {
 
         try {
             contratoService.actualizar("CDV00001", dto);
-            fail("Debía lanzar FechaPasadaException");
-        } catch (FechaPasadaException e) {
+            fail("Debía lanzar FechaInvalidaException");
+        } catch (FechaInvalidaException e) {
             assertNotNull(e);
         }
     }

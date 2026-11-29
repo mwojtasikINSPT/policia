@@ -11,8 +11,7 @@ import java.util.Collections;
 import java.util.List;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import prog2.policia_backend.exceptions.BandaYaActivaException;
-import prog2.policia_backend.exceptions.BandaYaInactivaException;
+import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import org.hibernate.annotations.Formula;
 
@@ -53,7 +52,9 @@ public class Banda extends EntidadAuditable {
 
     public void validarPuedeDarseDeBaja() {
         if (!activo) {
-            throw new BandaYaInactivaException();
+            throw new EstadoEntidadInvalidoException(
+                    "BandaYaInactivaException",
+                    "La banda ya se encuentra inactiva.");
         }
     }
 
@@ -64,7 +65,9 @@ public class Banda extends EntidadAuditable {
 
     public void reactivar() {
         if (activo) {
-            throw new BandaYaActivaException();
+            throw new EstadoEntidadInvalidoException(
+                    "BandaYaActivaException",
+                    "La banda ya se encuentra activa.");
         }
         activo = true;
     }

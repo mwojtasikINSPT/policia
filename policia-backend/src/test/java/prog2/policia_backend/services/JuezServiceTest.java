@@ -230,8 +230,8 @@ class JuezServiceTest {
 
         try {
             juezService.actualizar("JUE00001", dto);
-            fail("Debía lanzar FechaFuturaException");
-        } catch (FechaFuturaException e) {
+            fail("Debía lanzar FechaInvalidaException");
+        } catch (FechaInvalidaException e) {
             assertNotNull(e);
         }
 
@@ -248,8 +248,8 @@ class JuezServiceTest {
 
         try {
             juezService.actualizar("JUE00001", new JuezDTO());
-            fail("Debía lanzar PersonaInactivaException");
-        } catch (PersonaInactivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -301,8 +301,8 @@ class JuezServiceTest {
 
         try {
             juezService.eliminar("JUE00001", new JuezDTO());
-            fail("Debía lanzar MotivoBajaObligatorioException");
-        } catch (MotivoBajaObligatorioException e) {
+            fail("Debía lanzar MotivoBajaInvalidoException");
+        } catch (MotivoBajaInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -322,8 +322,8 @@ class JuezServiceTest {
 
         try {
             juezService.eliminar("JUE00001", dto);
-            fail("Debía lanzar PersonaYaInactivaException");
-        } catch (PersonaYaInactivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -343,8 +343,8 @@ class JuezServiceTest {
 
         try {
             juezService.eliminar("JUE00001", dto);
-            fail("Debía lanzar JuezConCasosJudicialesException");
-        } catch (JuezConCasosJudicialesException e) {
+            fail("Debía lanzar RecursoConDependenciasException");
+        } catch (RecursoConDependenciasException e) {
             assertNotNull(e);
         }
 
@@ -397,8 +397,8 @@ class JuezServiceTest {
 
         try {
             juezService.reactivar("JUE00001");
-            fail("Debía lanzar PersonaNoReactivableException");
-        } catch (PersonaNoReactivableException e) {
+            fail("Debía lanzar RecursoNoReactivableException");
+        } catch (RecursoNoReactivableException e) {
             assertNotNull(e);
         }
 
@@ -412,8 +412,8 @@ class JuezServiceTest {
 
         try {
             juezService.reactivar("JUE00001");
-            fail("Debía lanzar PersonaYaActivaException");
-        } catch (PersonaYaActivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 

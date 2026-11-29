@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.ErrorResponse;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
@@ -46,7 +47,7 @@ public class GlobalExceptionHandler {
     // Devuelve 404 para recursos inexistentes.
     @ExceptionHandler(RecursoNoEncontradoException.class)
     public ResponseEntity<Map<String, String>> manejarRecursoNoEncontrado(RecursoNoEncontradoException ex) {
-        return crearRespuesta(HttpStatus.NOT_FOUND, ex.getClass().getSimpleName(), ex.getMessage());
+        return crearRespuesta(HttpStatus.NOT_FOUND, ex.getCodigoError(), ex.getMessage());
     }
 
     // Devuelve 400 cuando fallan las validaciones de los DTO.
@@ -73,8 +74,6 @@ public class GlobalExceptionHandler {
 
     // Devuelve 400 para las reglas configuradas como peticiones incorrectas.
     @ExceptionHandler({
-        CasoSinCondenaConCarcelException.class,
-        CasoCondenadoSinCarcelException.class,
         OperacionNoPermitidaException.class,
         EdadInvalidaException.class
     })
@@ -93,50 +92,33 @@ public class GlobalExceptionHandler {
         return crearRespuesta(HttpStatus.FORBIDDEN, "ACCESO_DENEGADO", "Acceso denegado - Revise sus credenciales");
     }
 
+    @ExceptionHandler(DatosCondenaInvalidosException.class)
+    public ResponseEntity<Map<String, String>> manejarDatosCondenaInvalidos(DatosCondenaInvalidosException ex) {
+        HttpStatus estado = esErrorValidacionCondena(ex.getCodigoError())
+                ? HttpStatus.BAD_REQUEST : HttpStatus.CONFLICT;
+        return crearRespuesta(estado, ex.getCodigoError(), ex.getMessage());
+    }
+
     // Devuelve 409 para los conflictos de reglas de negocio.
     @ExceptionHandler({
         AdministradorNoPuedeDarseDeBajaException.class,
-        AbogadoInactivoException.class,
         DefendidoNoInvolucradoException.class,
         RolAbogadoInvalidoException.class,
-        AsaltanteConCasoJudicialException.class,
-        AsaltanteDuplicadoException.class,
         AsaltanteNoParticipaEnAsaltoException.class,
-        BandaConMiembrosException.class,
-        BandaInactivaException.class,
-        BandaYaActivaException.class,
-        BandaYaInactivaException.class,
-        CasoJudicialActivoException.class,
-        CasoJudicialYaExistenteException.class,
         CasoSentenciadoException.class,
         CasoCerradoParaPruebaException.class,
         ContratoVigilanciaCumplidoException.class,
         ContratoVigilanciaDuplicadoException.class,
-        DatosCondenaInvalidosException.class,
-        EntidadBancariaConSucursalesException.class,
-        EntidadInactivaException.class,
-        EntidadYaActivaException.class,
-        EntidadYaInactivaException.class,
-        FechaFuturaException.class,
-        FechaPasadaException.class,
-        JuezConCasosJudicialesException.class,
-        MotivoBajaObligatorioException.class,
-        MotivoBajaAsaltanteInvalidoException.class,
-        MotivoCierreSucursalObligatorioException.class,
-        PersonaInactivaException.class,
-        PersonaYaActivaException.class,
-        PersonaYaInactivaException.class,
-        PersonaNoReactivableException.class,
-        RolExistenteException.class,
-        RolYaActivoException.class,
-        RolYaInactivoException.class,
-        SucursalYaCerradaException.class,
-        SucursalNoReactivableException.class,
-        SucursalYaActivaException.class,
-        VigilanteConContratoFuturoException.class
+        VigilanteConContratoFuturoException.class,
+        EstadoEntidadInvalidoException.class,
+        FechaInvalidaException.class,
+        MotivoBajaInvalidoException.class,
+        RecursoConDependenciasException.class,
+        RecursoDuplicadoException.class,
+        RecursoNoReactivableException.class
     })
     public ResponseEntity<Map<String, String>> manejarConflicto(RuntimeException ex) {
-        return crearRespuesta(HttpStatus.CONFLICT, ex.getClass().getSimpleName(), ex.getMessage());
+        return crearRespuesta(HttpStatus.CONFLICT, obtenerCodigoError(ex), ex.getMessage());
     }
 
     // Devuelve 400 cuando el JSON recibido es inválido.
@@ -185,6 +167,21 @@ public class GlobalExceptionHandler {
     // Devuelve 500 ante errores inesperados.
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> manejarErrorGeneral(Exception ex) {
+        if (ex instanceof ErrorResponse) {
+            ErrorResponse error = (ErrorResponse) ex;
+            int codigoEstado = error.getStatusCode().value();
+            if (codigoEstado == HttpStatus.NOT_FOUND.value()
+                    || codigoEstado == HttpStatus.METHOD_NOT_ALLOWED.value()
+                    || codigoEstado == HttpStatus.UNSUPPORTED_MEDIA_TYPE.value()) {
+                HttpStatus estado = HttpStatus.valueOf(codigoEstado);
+                String mensaje = error.getBody().getDetail();
+                if (mensaje == null || mensaje.isBlank()) {
+                    mensaje = estado.getReasonPhrase();
+                }
+                return crearRespuesta(estado, estado.name(), mensaje);
+            }
+        }
+
         logger.error("Error inesperado: tipo={}", ex.getClass().getSimpleName());
 
         return crearRespuesta(HttpStatus.INTERNAL_SERVER_ERROR, "ERROR_INTERNO", "Error interno del servidor");
@@ -198,6 +195,33 @@ public class GlobalExceptionHandler {
         respuesta.put("mensaje", mensaje);
 
         return ResponseEntity.status(estado).body(respuesta);
+    }
+
+    private String obtenerCodigoError(RuntimeException ex) {
+        if (ex instanceof EstadoEntidadInvalidoException) {
+            return ((EstadoEntidadInvalidoException) ex).getCodigoError();
+        }
+        if (ex instanceof FechaInvalidaException) {
+            return ((FechaInvalidaException) ex).getCodigoError();
+        }
+        if (ex instanceof MotivoBajaInvalidoException) {
+            return ((MotivoBajaInvalidoException) ex).getCodigoError();
+        }
+        if (ex instanceof RecursoConDependenciasException) {
+            return ((RecursoConDependenciasException) ex).getCodigoError();
+        }
+        if (ex instanceof RecursoDuplicadoException) {
+            return ((RecursoDuplicadoException) ex).getCodigoError();
+        }
+        if (ex instanceof RecursoNoReactivableException) {
+            return ((RecursoNoReactivableException) ex).getCodigoError();
+        }
+        return ex.getClass().getSimpleName();
+    }
+
+    private boolean esErrorValidacionCondena(String codigoError) {
+        return "CasoCondenadoSinCarcelException".equals(codigoError)
+                || "CasoSinCondenaConCarcelException".equals(codigoError);
     }
 
     // Devuelve HTTP 400 cuando falta un parámetro obligatorio en la petición.

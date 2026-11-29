@@ -18,9 +18,8 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 import prog2.policia_backend.enums.MotivoBajaEntidadBancaria;
-import prog2.policia_backend.exceptions.EntidadYaActivaException;
-import prog2.policia_backend.exceptions.EntidadYaInactivaException;
-import prog2.policia_backend.exceptions.MotivoBajaObligatorioException;
+import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
+import prog2.policia_backend.exceptions.MotivoBajaInvalidoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 
 //Cada EB tiene varias sucursales
@@ -57,10 +56,12 @@ public class EntidadBancaria extends EntidadAuditable {
 
     public void validarPuedeDarseDeBaja(MotivoBajaEntidadBancaria motivo) {
         if (!activo) {
-            throw new EntidadYaInactivaException();
+            throw new EstadoEntidadInvalidoException(
+                    "EntidadYaInactivaException",
+                    "La entidad ya está inactiva");
         }
         if (motivo == null) {
-            throw new MotivoBajaObligatorioException();
+            throw new MotivoBajaInvalidoException();
         }
     }
 
@@ -72,7 +73,9 @@ public class EntidadBancaria extends EntidadAuditable {
 
     public void reactivar() {
         if (activo) {
-            throw new EntidadYaActivaException();
+            throw new EstadoEntidadInvalidoException(
+                    "EntidadYaActivaException",
+                    "La entidad bancaria ya está activa");
         }
         this.activo = true;
         this.motivoBaja = null;

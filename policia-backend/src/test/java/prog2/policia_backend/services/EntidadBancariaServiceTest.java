@@ -212,8 +212,8 @@ class EntidadBancariaServiceTest {
             entidadService.actualizar(
                     "EBA00001", new EntidadBancariaDTO()
             );
-            fail("Debía lanzar EntidadInactivaException");
-        } catch (EntidadInactivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -325,8 +325,8 @@ class EntidadBancariaServiceTest {
 
         try {
             entidadService.eliminar("EBA00001", dto);
-            fail("Debía lanzar EntidadYaInactivaException");
-        } catch (EntidadYaInactivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
     }
@@ -340,8 +340,8 @@ class EntidadBancariaServiceTest {
             entidadService.eliminar(
                     "EBA00001", new EntidadBancariaDTO()
             );
-            fail("Debía lanzar MotivoBajaObligatorioException");
-        } catch (MotivoBajaObligatorioException e) {
+            fail("Debía lanzar MotivoBajaInvalidoException");
+        } catch (MotivoBajaInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -364,8 +364,8 @@ class EntidadBancariaServiceTest {
 
         try {
             entidadService.eliminar("EBA00001", dto);
-            fail("Debía lanzar EntidadBancariaConSucursalesException");
-        } catch (EntidadBancariaConSucursalesException e) {
+            fail("Debía lanzar RecursoConDependenciasException");
+        } catch (RecursoConDependenciasException e) {
             assertNotNull(e);
         }
 
@@ -416,8 +416,8 @@ class EntidadBancariaServiceTest {
 
         try {
             entidadService.reactivar("EBA00001");
-            fail("Debía lanzar EntidadYaActivaException");
-        } catch (EntidadYaActivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 

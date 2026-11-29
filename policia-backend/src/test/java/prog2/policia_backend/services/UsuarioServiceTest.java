@@ -360,8 +360,8 @@ class UsuarioServiceTest {
 
         try {
             usuarioService.actualizar("ADM00001", new UsuarioDTO());
-            fail("Debía lanzar PersonaInactivaException");
-        } catch (PersonaInactivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -423,8 +423,8 @@ class UsuarioServiceTest {
 
         try {
             usuarioService.eliminar("ADM00001", new UsuarioDTO());
-            fail("Debía lanzar MotivoBajaObligatorioException");
-        } catch (MotivoBajaObligatorioException e) {
+            fail("Debía lanzar MotivoBajaInvalidoException");
+        } catch (MotivoBajaInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -445,8 +445,8 @@ class UsuarioServiceTest {
 
         try {
             usuarioService.eliminar("ADM00001", dto);
-            fail("Debía lanzar PersonaYaInactivaException");
-        } catch (PersonaYaInactivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
     }
@@ -500,8 +500,8 @@ class UsuarioServiceTest {
 
         try {
             usuarioService.reactivar("ADM00001");
-            fail("Debía lanzar PersonaYaActivaException");
-        } catch (PersonaYaActivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
     }
@@ -516,8 +516,8 @@ class UsuarioServiceTest {
 
         try {
             usuarioService.reactivar("ADM00001");
-            fail("Debía lanzar PersonaNoReactivableException");
-        } catch (PersonaNoReactivableException e) {
+            fail("Debía lanzar RecursoNoReactivableException");
+        } catch (RecursoNoReactivableException e) {
             assertNotNull(e);
         }
     }
@@ -588,8 +588,8 @@ class UsuarioServiceTest {
 
         try {
             usuarioService.cambiarPassword(dto);
-            fail("Debía lanzar PersonaInactivaException");
-        } catch (PersonaInactivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 

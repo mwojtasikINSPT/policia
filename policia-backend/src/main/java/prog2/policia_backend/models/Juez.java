@@ -16,12 +16,11 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 import prog2.policia_backend.enums.MotivoBajaPersona;
-import prog2.policia_backend.exceptions.FechaFuturaException;
-import prog2.policia_backend.exceptions.MotivoBajaObligatorioException;
+import prog2.policia_backend.exceptions.FechaInvalidaException;
+import prog2.policia_backend.exceptions.MotivoBajaInvalidoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.PersonaNoReactivableException;
-import prog2.policia_backend.exceptions.PersonaYaActivaException;
-import prog2.policia_backend.exceptions.PersonaYaInactivaException;
+import prog2.policia_backend.exceptions.RecursoNoReactivableException;
+import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 
 @Entity
 @Getter
@@ -48,10 +47,12 @@ public class Juez extends EntidadAuditable {
 
     public void darDeBaja(MotivoBajaPersona motivo) {
         if (motivo == null) {
-            throw new MotivoBajaObligatorioException();
+            throw new MotivoBajaInvalidoException();
         }
         if (!activo) {
-            throw new PersonaYaInactivaException();
+            throw new EstadoEntidadInvalidoException(
+                    "PersonaYaInactivaException",
+                    "La persona ya está dada de baja");
         }
 
         this.activo = false;
@@ -60,10 +61,14 @@ public class Juez extends EntidadAuditable {
 
     public void reactivar() {
         if (motivoBaja == MotivoBajaPersona.FALLECIMIENTO) {
-            throw new PersonaNoReactivableException();
+            throw new RecursoNoReactivableException(
+                    "PersonaNoReactivableException",
+                    "La persona no puede ser reactivada porque su baja es definitiva");
         }
         if (activo) {
-            throw new PersonaYaActivaException();
+            throw new EstadoEntidadInvalidoException(
+                    "PersonaYaActivaException",
+                    "La persona ya está activa");
         }
 
         this.activo = true;
@@ -82,7 +87,9 @@ public class Juez extends EntidadAuditable {
             throw new OperacionNoPermitidaException("La fecha de inicio del juez es obligatoria.");
         }
         if (fecha.isAfter(LocalDate.now())) {
-            throw new FechaFuturaException();
+            throw new FechaInvalidaException(
+                    "FechaFuturaException",
+                    "La fecha a guardar no puede ser futura.");
         }
 
         this.juezDesde = fecha;

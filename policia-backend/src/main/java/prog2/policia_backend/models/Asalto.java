@@ -6,11 +6,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Collections;
 import java.util.Iterator;
-import prog2.policia_backend.exceptions.AsaltanteDuplicadoException;
-import prog2.policia_backend.exceptions.AsaltanteConCasoJudicialException;
-import prog2.policia_backend.exceptions.FechaFuturaException;
+import prog2.policia_backend.exceptions.RecursoDuplicadoException;
+import prog2.policia_backend.exceptions.RecursoConDependenciasException;
+import prog2.policia_backend.exceptions.FechaInvalidaException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.PersonaInactivaException;
+import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import lombok.Getter;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -73,7 +73,9 @@ public class Asalto extends EntidadAuditable {
             throw new OperacionNoPermitidaException("La fecha del asalto es obligatoria.");
         }
         if (fecha.isAfter(LocalDate.now())) {
-            throw new FechaFuturaException();
+            throw new FechaInvalidaException(
+                    "FechaFuturaException",
+                    "La fecha a guardar no puede ser futura.");
         }
         this.fecha = fecha;
     }
@@ -94,18 +96,24 @@ public class Asalto extends EntidadAuditable {
         }
         for (Asaltante existente : asaltantes) {
             if (esMismoAsaltante(existente, asaltante)) {
-                throw new AsaltanteDuplicadoException();
+                throw new RecursoDuplicadoException(
+                        "AsaltanteDuplicadoException",
+                        "No se puede agregar un asaltante duplicado al mismo asalto.");
             }
         }
         if (!asaltante.isActivo()) {
-            throw new PersonaInactivaException();
+            throw new EstadoEntidadInvalidoException(
+                    "PersonaInactivaException",
+                    "No se puede modificar, la persona está dada de baja");
         }
         this.asaltantes.add(asaltante);
     }
 
     public void quitarAsaltante(Asaltante asaltante) {
         if (casoJudicial != null) {
-            throw new AsaltanteConCasoJudicialException();
+            throw new RecursoConDependenciasException(
+                    "AsaltanteConCasoJudicialException",
+                    "No se puede eliminar al asaltante, tiene Caso Judicial iniciado. Gestionar antes de eliminar");
         }
         Iterator<Asaltante> iterator = asaltantes.iterator();
         while (iterator.hasNext()) {

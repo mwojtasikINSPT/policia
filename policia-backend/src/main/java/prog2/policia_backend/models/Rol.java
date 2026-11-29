@@ -16,8 +16,7 @@ import prog2.policia_backend.validations.OnCreate;
 import prog2.policia_backend.enums.Entidad;
 import prog2.policia_backend.enums.Permiso;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.RolYaActivoException;
-import prog2.policia_backend.exceptions.RolYaInactivoException;
+import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 
 @Entity
 @Getter
@@ -106,7 +105,9 @@ public class Rol extends EntidadAuditable {
 
     public void validarPuedeDarseDeBaja() {
         if (!activo) {
-            throw new RolYaInactivoException();
+            throw new EstadoEntidadInvalidoException(
+                    "RolYaInactivoException",
+                    "El rol ya se encuentra inactivo");
         }
     }
 
@@ -117,7 +118,9 @@ public class Rol extends EntidadAuditable {
 
     public void reactivar() {
         if (activo) {
-            throw new RolYaActivoException();
+            throw new EstadoEntidadInvalidoException(
+                    "RolYaActivoException",
+                    "El rol ya se encuentra activo");
         }
         this.activo = true;
     }
@@ -149,6 +152,7 @@ public class Rol extends EntidadAuditable {
         exigirLectura(combinaciones, Entidad.CASO_JUDICIAL, Entidad.ASALTO);
         exigirLectura(combinaciones, Entidad.CASO_JUDICIAL, Entidad.JUEZ);
         exigirLectura(combinaciones, Entidad.SUCURSAL, Entidad.ENTIDAD_BANCARIA);
+        exigirLectura(combinaciones, Entidad.BANDA, Entidad.BANDA);
 
         Iterator<RolPermisoEntidad> iterator = permisosPorEntidad.iterator();
         while (iterator.hasNext()) {

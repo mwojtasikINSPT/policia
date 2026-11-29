@@ -201,43 +201,53 @@ public class AsaltantesView extends VerticalLayout implements BeforeEnterObserve
 
     private void abrirFormulario(AsaltanteDTO asaltante) {
         boolean esCreacion = asaltante == null;
-        List<BandaDTO> bandasActivas;
+        boolean puedeConsultarBandas = permisosInterfaz.puedeConsultarBandas();
+        List<BandaDTO> bandasActivas = List.of();
 
-        try {
-            bandasActivas = bandaClient.listar(true);
-        } catch (RestClientResponseException excepcion) {
-            mostrarErrorOperacion(excepcion);
-            return;
-        } catch (ResourceAccessException excepcion) {
-            NotificacionUtils.mostrarInformacion("No se pueden consultar las bandas.");
-            return;
+        if (puedeConsultarBandas) {
+            try {
+                bandasActivas = bandaClient.listar(true);
+            } catch (RestClientResponseException excepcion) {
+                mostrarErrorOperacion(excepcion);
+                return;
+            } catch (ResourceAccessException excepcion) {
+                NotificacionUtils.mostrarInformacion("No se pueden consultar las bandas.");
+                return;
+            }
         }
 
         Dialog dialogo = new Dialog();
         dialogo.setHeaderTitle(esCreacion ? "Nuevo asaltante" : "Modificar " + asaltante.getCodigo());
 
         TextField campoNombre = new TextField("Nombre");
-        ComboBox<BandaDTO> campoBanda = new ComboBox<>("Banda");
+        final ComboBox<BandaDTO> campoBanda;
 
-        campoBanda.setItems(bandasActivas);
-        campoBanda.setItemLabelGenerator(BandaDTO::getCodigo);
-        campoBanda.setClearButtonVisible(true);
-        campoBanda.setPlaceholder("Sin banda");
+        if (puedeConsultarBandas) {
+            campoBanda = new ComboBox<>("Banda");
+            campoBanda.setItems(bandasActivas);
+            campoBanda.setItemLabelGenerator(BandaDTO::getCodigo);
+            campoBanda.setClearButtonVisible(true);
+            campoBanda.setPlaceholder("Sin banda");
+            campoBanda.setWidthFull();
+        } else {
+            campoBanda = null;
+        }
 
         if (!esCreacion) {
             campoNombre.setValue(asaltante.getNombre() != null ? asaltante.getNombre() : "");
 
-            for (BandaDTO banda : bandasActivas) {
-                if (banda.getCodigo() != null && banda.getCodigo().equalsIgnoreCase(asaltante.getBandaCodigo())) {
-                    campoBanda.setValue(banda);
-                    break;
+            if (campoBanda != null) {
+                for (BandaDTO banda : bandasActivas) {
+                    if (banda.getCodigo() != null && banda.getCodigo().equalsIgnoreCase(asaltante.getBandaCodigo())) {
+                        campoBanda.setValue(banda);
+                        break;
+                    }
                 }
             }
         }
 
         campoNombre.setRequiredIndicatorVisible(true);
         campoNombre.setWidthFull();
-        campoBanda.setWidthFull();
 
         Button botonGuardar = new Button(esCreacion ? "Guardar" : "Guardar cambios");
         Button botonCancelar = new Button("Cancelar", evento -> dialogo.close());
@@ -251,10 +261,11 @@ public class AsaltantesView extends VerticalLayout implements BeforeEnterObserve
                 return;
             }
 
-            BandaDTO bandaSeleccionada = campoBanda.getValue();
+            BandaDTO bandaSeleccionada = campoBanda != null ? campoBanda.getValue() : null;
             AsaltanteDTO datos = new AsaltanteDTO(campoNombre.getValue().trim(), bandaSeleccionada != null ? bandaSeleccionada.getCodigo() : null);
 
-            boolean quitarBanda = !esCreacion && asaltante.getBandaCodigo() != null && bandaSeleccionada == null;
+            boolean quitarBanda = campoBanda != null && !esCreacion
+                    && asaltante.getBandaCodigo() != null && bandaSeleccionada == null;
             datos.setQuitarDeBanda(quitarBanda);
 
             try {
@@ -282,7 +293,14 @@ public class AsaltantesView extends VerticalLayout implements BeforeEnterObserve
             }
         });
 
-        dialogo.add(new VerticalLayout(campoNombre, campoBanda, new HorizontalLayout(botonGuardar, botonCancelar)));
+        VerticalLayout contenido = new VerticalLayout(campoNombre);
+        if (campoBanda != null) {
+            contenido.add(campoBanda);
+        } else if (!esCreacion && asaltante.getBandaCodigo() != null) {
+            contenido.add(new Span("Banda actual: " + asaltante.getBandaCodigo() + " (se conserva)."));
+        }
+        contenido.add(new HorizontalLayout(botonGuardar, botonCancelar));
+        dialogo.add(contenido);
         dialogo.open();
     }
 

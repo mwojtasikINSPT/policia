@@ -5,8 +5,8 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import prog2.policia_backend.enums.MotivoBajaContrato;
 import prog2.policia_backend.exceptions.ContratoVigilanciaCumplidoException;
-import prog2.policia_backend.exceptions.FechaPasadaException;
-import prog2.policia_backend.exceptions.MotivoBajaObligatorioException;
+import prog2.policia_backend.exceptions.FechaInvalidaException;
+import prog2.policia_backend.exceptions.MotivoBajaInvalidoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -74,7 +74,9 @@ public class ContratoVigilancia extends EntidadAuditable {
             throw new OperacionNoPermitidaException("La fecha del contrato es obligatoria.");
         }
         if (fecha.isBefore(LocalDate.now())) {
-            throw new FechaPasadaException();
+            throw new FechaInvalidaException(
+                    "FechaPasadaException",
+                    "La fecha a guardar no puede ser pasada.");
         }
     }
 
@@ -89,7 +91,7 @@ public class ContratoVigilancia extends EntidadAuditable {
             throw new ContratoVigilanciaCumplidoException();
         }
         if (motivo == null) {
-            throw new MotivoBajaObligatorioException();
+            throw new MotivoBajaInvalidoException();
         }
     }
 

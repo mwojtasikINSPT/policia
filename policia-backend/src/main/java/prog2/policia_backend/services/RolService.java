@@ -16,7 +16,7 @@ import prog2.policia_backend.DTOs.RolDTO;
 import prog2.policia_backend.DTOs.RolPermisoEntidadDTO;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
-import prog2.policia_backend.exceptions.RolExistenteException;
+import prog2.policia_backend.exceptions.RecursoDuplicadoException;
 import prog2.policia_backend.models.Rol;
 import prog2.policia_backend.models.RolPermisoEntidad;
 import prog2.policia_backend.repositories.RolRepository;
@@ -56,7 +56,7 @@ public class RolService {
         String nombreNormalizado = NormalizadorTexto.normalizarConstante(dto.getNombre());
 
         if (rolRepository.existsByNombre(nombreNormalizado)) {
-            throw new RolExistenteException();
+            throw new RecursoDuplicadoException("RolExistenteException", "Ya existe ese Rol");
         }
 
         Rol rol = convertirAEntidad(dto);
@@ -82,7 +82,7 @@ public class RolService {
                     throw new OperacionNoPermitidaException("No se puede renombrar un rol con usuarios asociados, activos o inactivos.");
                 }
                 if (rolRepository.existsByNombre(nombreNormalizado)) {
-                    throw new RolExistenteException();
+                    throw new RecursoDuplicadoException("RolExistenteException", "Ya existe ese Rol");
                 }
                 rol.cambiarNombre(nombreNormalizado);
             }

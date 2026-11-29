@@ -245,6 +245,10 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
                 lecturasFaltantes.add("ENTIDAD_BANCARIA");
             }
 
+            if (escritura.getSelectedItems().contains("BANDA") && !lectura.getSelectedItems().contains("BANDA")) {
+                lecturasFaltantes.add("BANDA");
+            }
+
             if (!lecturasFaltantes.isEmpty()) {
                 Dialog aviso = new Dialog();
                 aviso.setHeaderTitle("Permisos de lectura necesarios");

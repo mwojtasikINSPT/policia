@@ -10,9 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import prog2.policia_backend.DTOs.SucursalDTO;
 import prog2.policia_backend.enums.MotivoBajaContrato;
-import prog2.policia_backend.exceptions.EntidadInactivaException;
+import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
-import prog2.policia_backend.exceptions.SucursalYaCerradaException;
 import prog2.policia_backend.models.ContratoVigilancia;
 import prog2.policia_backend.models.Sucursal;
 import prog2.policia_backend.repositories.EntidadBancariaRepository;
@@ -80,7 +79,9 @@ public class SucursalService {
         Sucursal sucursal = obtenerSucursal(codigo);
 
         if (!sucursal.isActivo()) {
-            throw new SucursalYaCerradaException();
+            throw new EstadoEntidadInvalidoException(
+                    "SucursalYaCerradaException",
+                    "La sucursal ya está cerrada.");
         }
         if (dto.getDomicilio() != null && !dto.getDomicilio().isBlank()) {
             sucursal.cambiarDomicilio(NormalizadorTexto.normalizarParaGuardar(dto.getDomicilio()));
@@ -120,7 +121,7 @@ public class SucursalService {
     public SucursalDTO reactivar(String codigo) {
         Sucursal sucursal = obtenerSucursal(codigo);
         if (!sucursal.getEntidadBancaria().isActivo()) {
-            throw new EntidadInactivaException();
+            throw new EstadoEntidadInvalidoException();
         }
         sucursal.reactivar();
 
@@ -165,7 +166,7 @@ public class SucursalService {
     private EntidadBancaria obtenerEntidadBancariaActiva(String codigo) {
         EntidadBancaria entidad = obtenerEntidad(codigo);
         if (!entidad.isActivo()) {
-            throw new EntidadInactivaException();
+            throw new EstadoEntidadInvalidoException();
         }
         return entidad;
     }

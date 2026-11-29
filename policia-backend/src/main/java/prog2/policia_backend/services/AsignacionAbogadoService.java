@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import prog2.policia_backend.DTOs.AbogadoDisponibleDTO;
 import prog2.policia_backend.DTOs.ResultadoAsignacionAbogadoDTO;
-import prog2.policia_backend.exceptions.AbogadoNoEncontradoException;
 import prog2.policia_backend.exceptions.RolAbogadoInvalidoException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Asaltante;
@@ -77,7 +76,7 @@ public class AsignacionAbogadoService {
         String codigoNormalizado = codigo.trim().toUpperCase(java.util.Locale.ROOT);
         Optional<Usuario> resultado = usuarioRepository.findConBloqueoByCodigo(codigoNormalizado);
         if (resultado.isEmpty()) {
-            throw new AbogadoNoEncontradoException(codigo);
+            throw new RecursoNoEncontradoException("Abogado defensor", codigo, "AbogadoNoEncontradoException");
         }
         // La consulta bloqueada valida el estado actual, incluso si el rol ya estaba cargado.
         if (rolRepository.findConBloqueoParaDefensaByUsuarioCodigo(codigoNormalizado).isEmpty()) {

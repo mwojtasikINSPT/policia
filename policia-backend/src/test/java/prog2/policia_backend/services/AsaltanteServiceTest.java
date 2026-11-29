@@ -6,16 +6,15 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.core.Authentication;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import prog2.policia_backend.DTOs.AsaltanteDTO;
+import prog2.policia_backend.enums.Entidad;
 import prog2.policia_backend.enums.EstadoParticipacionJudicial;
 import prog2.policia_backend.enums.MotivoBajaPersona;
-import prog2.policia_backend.exceptions.BandaInactivaException;
-import prog2.policia_backend.exceptions.MotivoBajaAsaltanteInvalidoException;
-import prog2.policia_backend.exceptions.MotivoBajaObligatorioException;
-import prog2.policia_backend.exceptions.PersonaInactivaException;
-import prog2.policia_backend.exceptions.PersonaYaInactivaException;
+import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
+import prog2.policia_backend.exceptions.MotivoBajaInvalidoException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Banda;
@@ -24,6 +23,7 @@ import prog2.policia_backend.models.SentenciaAsaltante;
 import prog2.policia_backend.repositories.AsaltanteRepository;
 import prog2.policia_backend.repositories.BandaRepository;
 import prog2.policia_backend.repositories.SentenciaAsaltanteRepository;
+import prog2.policia_backend.security.AutorizadorPermisos;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -44,8 +44,16 @@ class AsaltanteServiceTest {
         bandaRepository = mock(BandaRepository.class);
         sentenciaAsaltanteRepository = mock(SentenciaAsaltanteRepository.class);
         casoJudicialService = mock(CasoJudicialService.class);
+        AutorizadorPermisos autorizadorPermisos = mock(AutorizadorPermisos.class);
+        when(autorizadorPermisos.puedeEscribir(nullable(Authentication.class), eq(Entidad.ASALTANTE))).thenReturn(true);
+        when(autorizadorPermisos.puedeLeerTodo(nullable(Authentication.class), eq(Entidad.BANDA))).thenReturn(true);
 
-        asaltanteService = new AsaltanteService(asaltanteRepository, bandaRepository, sentenciaAsaltanteRepository, casoJudicialService);
+        asaltanteService = new AsaltanteService(
+                asaltanteRepository,
+                bandaRepository,
+                sentenciaAsaltanteRepository,
+                casoJudicialService,
+                autorizadorPermisos);
     }
 
     private Banda crearBanda() {
@@ -243,8 +251,8 @@ class AsaltanteServiceTest {
 
         try {
             asaltanteService.guardar(dto);
-            fail("Debía lanzar BandaInactivaException");
-        } catch (BandaInactivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -334,8 +342,8 @@ class AsaltanteServiceTest {
             asaltanteService.actualizar(
                     "ASS00001", new AsaltanteDTO()
             );
-            fail("Debía lanzar PersonaInactivaException");
-        } catch (PersonaInactivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -382,8 +390,8 @@ class AsaltanteServiceTest {
 
         try {
             asaltanteService.actualizar("ASS00001", dto);
-            fail("Debía lanzar BandaInactivaException");
-        } catch (BandaInactivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -467,8 +475,8 @@ class AsaltanteServiceTest {
 
         try {
             asaltanteService.eliminar("ASS00001", new AsaltanteDTO());
-            fail("Debía lanzar MotivoBajaObligatorioException");
-        } catch (MotivoBajaObligatorioException e) {
+            fail("Debía lanzar MotivoBajaInvalidoException");
+        } catch (MotivoBajaInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -486,8 +494,8 @@ class AsaltanteServiceTest {
 
         try {
             asaltanteService.eliminar("ASS00001", dto);
-            fail("Debía lanzar MotivoBajaAsaltanteInvalidoException");
-        } catch (MotivoBajaAsaltanteInvalidoException e) {
+            fail("Debía lanzar MotivoBajaInvalidoException");
+        } catch (MotivoBajaInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -508,8 +516,8 @@ class AsaltanteServiceTest {
 
         try {
             asaltanteService.eliminar("ASS00001", dto);
-            fail("Debía lanzar PersonaYaInactivaException");
-        } catch (PersonaYaInactivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 

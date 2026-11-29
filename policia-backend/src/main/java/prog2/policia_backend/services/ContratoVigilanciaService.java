@@ -17,11 +17,10 @@ import prog2.policia_backend.DTOs.ContratoVigilanciaDTO;
 import prog2.policia_backend.DTOs.UsuarioDTO;
 import prog2.policia_backend.enums.Entidad;
 import prog2.policia_backend.exceptions.ContratoVigilanciaDuplicadoException;
-import prog2.policia_backend.exceptions.FechaPasadaException;
-import prog2.policia_backend.exceptions.PersonaInactivaException;
+import prog2.policia_backend.exceptions.FechaInvalidaException;
+import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
-import prog2.policia_backend.exceptions.SucursalYaCerradaException;
 import prog2.policia_backend.models.ContratoVigilancia;
 import prog2.policia_backend.models.Sucursal;
 import prog2.policia_backend.models.Usuario;
@@ -251,7 +250,9 @@ public class ContratoVigilanciaService {
             throw new RecursoNoEncontradoException("Vigilante habilitado", codigo);
         }
         if (!vigilante.isActivo() || !Boolean.TRUE.equals(vigilante.getRol().getActivo())) {
-            throw new PersonaInactivaException();
+            throw new EstadoEntidadInvalidoException(
+                    "PersonaInactivaException",
+                    "No se puede modificar, la persona está dada de baja");
         }
         // Revalida con bloqueo para coordinar la asignación con el retiro de la habilitación.
         if (rolRepository.findConBloqueoParaVigilanciaByUsuarioCodigo(codigo).isEmpty()) {
@@ -278,7 +279,9 @@ public class ContratoVigilanciaService {
     @Transactional(readOnly = true)
     public List<UsuarioDTO> listarVigilantesDisponibles(LocalDate fecha, String contratoCodigo) {
         if (fecha.isBefore(LocalDate.now())) {
-            throw new FechaPasadaException();
+            throw new FechaInvalidaException(
+                    "FechaPasadaException",
+                    "La fecha a guardar no puede ser pasada.");
         }
         Long contratoId = null;
         if (contratoCodigo != null && !contratoCodigo.isBlank()) {
@@ -312,7 +315,9 @@ public class ContratoVigilanciaService {
         Sucursal sucursal = obtenerSucursal(codigo);
 
         if (!sucursal.isActivo()) {
-            throw new SucursalYaCerradaException();
+            throw new EstadoEntidadInvalidoException(
+                    "SucursalYaCerradaException",
+                    "La sucursal ya está cerrada.");
         }
 
         return sucursal;

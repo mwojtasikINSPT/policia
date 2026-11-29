@@ -242,7 +242,7 @@ class SucursalServiceTest {
                 .thenReturn(Optional.of(entidad));
 
         assertThrows(
-                EntidadInactivaException.class,
+                EstadoEntidadInvalidoException.class,
                 new Executable() {
                     @Override
                     public void execute() throws Throwable {
@@ -300,7 +300,7 @@ class SucursalServiceTest {
                 .thenReturn(Optional.of(sucursal));
 
         assertThrows(
-                SucursalYaCerradaException.class,
+                EstadoEntidadInvalidoException.class,
                 new Executable() {
                     @Override
                     public void execute() throws Throwable {
@@ -328,7 +328,7 @@ class SucursalServiceTest {
         dto.setEntidadBancariaCodigo("ENB00001");
 
         assertThrows(
-                EntidadInactivaException.class,
+                EstadoEntidadInvalidoException.class,
                 new Executable() {
                     @Override
                     public void execute() throws Throwable {
@@ -385,7 +385,7 @@ class SucursalServiceTest {
                 .thenReturn(Optional.of(sucursal));
 
         assertThrows(
-                MotivoCierreSucursalObligatorioException.class,
+                MotivoBajaInvalidoException.class,
                 new Executable() {
                     @Override
                     public void execute() throws Throwable {
@@ -410,7 +410,7 @@ class SucursalServiceTest {
         dto.setMotivoCierre(MotivoCierreSucursal.MUDANZA);
 
         assertThrows(
-                SucursalYaCerradaException.class,
+                EstadoEntidadInvalidoException.class,
                 new Executable() {
                     @Override
                     public void execute() throws Throwable {
@@ -462,7 +462,7 @@ class SucursalServiceTest {
                 .thenReturn(Optional.of(crearSucursal()));
 
         assertThrows(
-                SucursalYaActivaException.class,
+                EstadoEntidadInvalidoException.class,
                 new Executable() {
                     @Override
                     public void execute() throws Throwable {
@@ -481,7 +481,7 @@ class SucursalServiceTest {
                 .thenReturn(Optional.of(sucursal));
 
         assertThrows(
-                SucursalNoReactivableException.class,
+                RecursoNoReactivableException.class,
                 new Executable() {
                     @Override
                     public void execute() throws Throwable {

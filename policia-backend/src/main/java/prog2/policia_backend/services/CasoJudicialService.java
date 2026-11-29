@@ -12,9 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 import prog2.policia_backend.DTOs.CasoJudicialDTO;
 import prog2.policia_backend.DTOs.SentenciaAsaltanteDTO;
 import prog2.policia_backend.exceptions.AsaltanteNoParticipaEnAsaltoException;
-import prog2.policia_backend.exceptions.CasoJudicialYaExistenteException;
+import prog2.policia_backend.exceptions.RecursoDuplicadoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.PersonaInactivaException;
+import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Asalto;
@@ -60,7 +60,9 @@ public class CasoJudicialService {
         Juez juez = obtenerJuezActivo(dto.getJuezCodigo());
 
         if (casoJudicialRepository.existsByAsalto_Id(asalto.getId())) {
-            throw new CasoJudicialYaExistenteException();
+            throw new RecursoDuplicadoException(
+                    "CasoJudicialYaExistenteException",
+                    "Ya existe un caso judicial para este asalto y asaltante");
         }
 
         if (asalto.getAsaltantes().isEmpty()) {
@@ -69,7 +71,9 @@ public class CasoJudicialService {
 
         for (Asaltante asaltante : asalto.getAsaltantes()) {
             if (!asaltante.isActivo()) {
-                throw new PersonaInactivaException();
+                throw new EstadoEntidadInvalidoException(
+                        "PersonaInactivaException",
+                        "No se puede modificar, la persona está dada de baja");
             }
         }
 
@@ -220,7 +224,9 @@ public class CasoJudicialService {
         Juez juez = obtenerJuez(codigo);
 
         if (!juez.isActivo()) {
-            throw new PersonaInactivaException();
+            throw new EstadoEntidadInvalidoException(
+                    "PersonaInactivaException",
+                    "No se puede modificar, la persona está dada de baja");
         }
 
         return juez;

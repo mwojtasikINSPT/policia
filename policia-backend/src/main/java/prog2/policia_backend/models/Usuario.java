@@ -16,12 +16,10 @@ import lombok.Getter;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import prog2.policia_backend.enums.MotivoBajaPersona;
-import prog2.policia_backend.exceptions.MotivoBajaObligatorioException;
+import prog2.policia_backend.exceptions.MotivoBajaInvalidoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.PersonaInactivaException;
-import prog2.policia_backend.exceptions.PersonaNoReactivableException;
-import prog2.policia_backend.exceptions.PersonaYaActivaException;
-import prog2.policia_backend.exceptions.PersonaYaInactivaException;
+import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
+import prog2.policia_backend.exceptions.RecursoNoReactivableException;
 import prog2.policia_backend.utils.ValidadorEdad;
 
 @Entity
@@ -98,16 +96,20 @@ public class Usuario extends EntidadAuditable {
 
     public void validarActivo() {
         if (!activo) {
-            throw new PersonaInactivaException();
+            throw new EstadoEntidadInvalidoException(
+                    "PersonaInactivaException",
+                    "No se puede modificar, la persona está dada de baja");
         }
     }
 
     public void validarPuedeDarseDeBaja(MotivoBajaPersona motivo) {
         if (!activo) {
-            throw new PersonaYaInactivaException();
+            throw new EstadoEntidadInvalidoException(
+                    "PersonaYaInactivaException",
+                    "La persona ya está dada de baja");
         }
         if (motivo == null) {
-            throw new MotivoBajaObligatorioException();
+            throw new MotivoBajaInvalidoException();
         }
     }
 
@@ -119,10 +121,14 @@ public class Usuario extends EntidadAuditable {
 
     public void reactivar() {
         if (activo) {
-            throw new PersonaYaActivaException();
+            throw new EstadoEntidadInvalidoException(
+                    "PersonaYaActivaException",
+                    "La persona ya está activa");
         }
         if (motivoBaja == MotivoBajaPersona.FALLECIMIENTO) {
-            throw new PersonaNoReactivableException();
+            throw new RecursoNoReactivableException(
+                    "PersonaNoReactivableException",
+                    "La persona no puede ser reactivada porque su baja es definitiva");
         }
         this.activo = true;
         this.motivoBaja = null;

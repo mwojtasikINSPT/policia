@@ -10,9 +10,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import prog2.policia_backend.DTOs.AsaltanteDTO;
 import prog2.policia_backend.DTOs.BandaDTO;
-import prog2.policia_backend.exceptions.BandaConMiembrosException;
-import prog2.policia_backend.exceptions.BandaYaActivaException;
-import prog2.policia_backend.exceptions.BandaYaInactivaException;
+import prog2.policia_backend.exceptions.RecursoConDependenciasException;
+import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Banda;
@@ -185,8 +184,8 @@ class BandaServiceTest {
 
         try {
             bandaService.eliminar("BAN00001");
-            fail("Debía lanzar BandaConMiembrosException");
-        } catch (BandaConMiembrosException e) {
+            fail("Debía lanzar RecursoConDependenciasException");
+        } catch (RecursoConDependenciasException e) {
             assertNotNull(e);
         }
 
@@ -206,8 +205,8 @@ class BandaServiceTest {
 
         try {
             bandaService.eliminar("BAN00001");
-            fail("Debía lanzar BandaYaInactivaException");
-        } catch (BandaYaInactivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -265,8 +264,8 @@ class BandaServiceTest {
 
         try {
             bandaService.reactivar("BAN00001");
-            fail("Debía lanzar BandaYaActivaException");
-        } catch (BandaYaActivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 

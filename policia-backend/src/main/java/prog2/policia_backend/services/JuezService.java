@@ -10,8 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import prog2.policia_backend.DTOs.JuezDTO;
-import prog2.policia_backend.exceptions.JuezConCasosJudicialesException;
-import prog2.policia_backend.exceptions.PersonaInactivaException;
+import prog2.policia_backend.exceptions.RecursoConDependenciasException;
+import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Juez;
 import prog2.policia_backend.repositories.JuezRepository;
@@ -61,7 +61,9 @@ public class JuezService {
         Juez juez = obtenerJuez(codigo);
 
         if (!juez.isActivo()) {
-            throw new PersonaInactivaException();
+            throw new EstadoEntidadInvalidoException(
+                    "PersonaInactivaException",
+                    "No se puede modificar, la persona está dada de baja");
         }
 
         if (dto.getNombre() != null && !dto.getNombre().isBlank()) {
@@ -81,7 +83,9 @@ public class JuezService {
         Juez juez = obtenerJuez(codigo);
 
         if (casoJudicialRepository.existsByJuez_Id(juez.getId())) {
-            throw new JuezConCasosJudicialesException();
+            throw new RecursoConDependenciasException(
+                    "JuezConCasosJudicialesException",
+                    "El juez tiene casos judiciales asociados, Asignar nuevo");
         }
 
         juez.darDeBaja(dto.getMotivoBaja());

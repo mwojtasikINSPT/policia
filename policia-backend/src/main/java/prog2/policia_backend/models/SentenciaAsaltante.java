@@ -5,9 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.AccessLevel;
 import prog2.policia_backend.enums.EstadoParticipacionJudicial;
-import prog2.policia_backend.exceptions.CasoCondenadoSinCarcelException;
 import prog2.policia_backend.exceptions.CasoSentenciadoException;
-import prog2.policia_backend.exceptions.CasoSinCondenaConCarcelException;
 import prog2.policia_backend.exceptions.DatosCondenaInvalidosException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 
@@ -87,10 +85,14 @@ public class SentenciaAsaltante extends EntidadAuditable {
             throw new DatosCondenaInvalidosException();
         }
         if (condenado && tiempoCarcel == 0) {
-            throw new CasoCondenadoSinCarcelException();
+            throw new DatosCondenaInvalidosException(
+                    "CasoCondenadoSinCarcelException",
+                    "Un caso condenado debe tener un tiempo de cárcel válido");
         }
         if (!condenado && tiempoCarcel != 0) {
-            throw new CasoSinCondenaConCarcelException();
+            throw new DatosCondenaInvalidosException(
+                    "CasoSinCondenaConCarcelException",
+                    "Un caso sin condena no puede tener tiempo de cárcel");
         }
     }
 }

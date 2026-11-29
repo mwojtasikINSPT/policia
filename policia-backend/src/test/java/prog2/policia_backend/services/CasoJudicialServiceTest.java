@@ -15,13 +15,11 @@ import prog2.policia_backend.DTOs.SentenciaAsaltanteDTO;
 import prog2.policia_backend.enums.EstadoCasoJudicial;
 import prog2.policia_backend.enums.EstadoParticipacionJudicial;
 import prog2.policia_backend.exceptions.AsaltanteNoParticipaEnAsaltoException;
-import prog2.policia_backend.exceptions.CasoCondenadoSinCarcelException;
-import prog2.policia_backend.exceptions.CasoJudicialYaExistenteException;
+import prog2.policia_backend.exceptions.RecursoDuplicadoException;
 import prog2.policia_backend.exceptions.CasoSentenciadoException;
-import prog2.policia_backend.exceptions.CasoSinCondenaConCarcelException;
 import prog2.policia_backend.exceptions.DatosCondenaInvalidosException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.PersonaInactivaException;
+import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Asalto;
@@ -236,8 +234,8 @@ class CasoJudicialServiceTest {
 
         try {
             casoJudicialService.guardar(crearDTO());
-            fail("Debía lanzar CasoJudicialYaExistenteException");
-        } catch (CasoJudicialYaExistenteException e) {
+            fail("Debía lanzar RecursoDuplicadoException");
+        } catch (RecursoDuplicadoException e) {
             assertNotNull(e);
         }
 
@@ -275,8 +273,8 @@ class CasoJudicialServiceTest {
 
         try {
             casoJudicialService.guardar(crearDTO());
-            fail("Debía lanzar PersonaInactivaException");
-        } catch (PersonaInactivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -293,8 +291,8 @@ class CasoJudicialServiceTest {
 
         try {
             casoJudicialService.guardar(crearDTO());
-            fail("Debía lanzar PersonaInactivaException");
-        } catch (PersonaInactivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -696,8 +694,8 @@ class CasoJudicialServiceTest {
             casoJudicialService.registrarSentencia(
                     "CJU00001", "ASS00001", true, 0
             );
-            fail("Debía lanzar CasoCondenadoSinCarcelException");
-        } catch (CasoCondenadoSinCarcelException e) {
+            fail("Debía lanzar DatosCondenaInvalidosException");
+        } catch (DatosCondenaInvalidosException e) {
             assertNotNull(e);
         }
     }
@@ -717,8 +715,8 @@ class CasoJudicialServiceTest {
             casoJudicialService.registrarSentencia(
                     "CJU00001", "ASS00001", false, 5
             );
-            fail("Debía lanzar CasoSinCondenaConCarcelException");
-        } catch (CasoSinCondenaConCarcelException e) {
+            fail("Debía lanzar DatosCondenaInvalidosException");
+        } catch (DatosCondenaInvalidosException e) {
             assertNotNull(e);
         }
     }

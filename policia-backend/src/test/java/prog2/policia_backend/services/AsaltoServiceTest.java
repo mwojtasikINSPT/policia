@@ -26,12 +26,11 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import prog2.policia_backend.DTOs.AsaltoDTO;
 import prog2.policia_backend.enums.MotivoCierreSucursal;
-import prog2.policia_backend.exceptions.AsaltanteConCasoJudicialException;
-import prog2.policia_backend.exceptions.AsaltanteDuplicadoException;
+import prog2.policia_backend.exceptions.RecursoConDependenciasException;
+import prog2.policia_backend.exceptions.RecursoDuplicadoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.PersonaInactivaException;
+import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
-import prog2.policia_backend.exceptions.SucursalYaCerradaException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Asalto;
 import prog2.policia_backend.models.CasoJudicial;
@@ -315,8 +314,8 @@ class AsaltoServiceTest {
 
         try {
             asaltoService.guardar(dto);
-            fail("Debía lanzar AsaltanteDuplicadoException");
-        } catch (AsaltanteDuplicadoException e) {
+            fail("Debía lanzar RecursoDuplicadoException");
+        } catch (RecursoDuplicadoException e) {
             assertNotNull(e);
         }
 
@@ -350,8 +349,8 @@ class AsaltoServiceTest {
 
         try {
             asaltoService.guardar(crearDTO());
-            fail("Debía lanzar PersonaInactivaException");
-        } catch (PersonaInactivaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -391,8 +390,8 @@ class AsaltoServiceTest {
 
         try {
             asaltoService.guardar(crearDTO());
-            fail("Debía lanzar SucursalYaCerradaException");
-        } catch (SucursalYaCerradaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -519,8 +518,8 @@ class AsaltoServiceTest {
 
         try {
             asaltoService.actualizar("AST00001", dto);
-            fail("Debía lanzar SucursalYaCerradaException");
-        } catch (SucursalYaCerradaException e) {
+            fail("Debía lanzar EstadoEntidadInvalidoException");
+        } catch (EstadoEntidadInvalidoException e) {
             assertNotNull(e);
         }
 
@@ -540,8 +539,8 @@ class AsaltoServiceTest {
 
         try {
             asaltoService.actualizar("AST00001", dto);
-            fail("Debía lanzar AsaltanteDuplicadoException");
-        } catch (AsaltanteDuplicadoException e) {
+            fail("Debía lanzar RecursoDuplicadoException");
+        } catch (RecursoDuplicadoException e) {
             assertNotNull(e);
         }
 
@@ -564,8 +563,8 @@ class AsaltoServiceTest {
 
         try {
             asaltoService.actualizar("AST00001", dto);
-            fail("Debía lanzar AsaltanteConCasoJudicialException");
-        } catch (AsaltanteConCasoJudicialException e) {
+            fail("Debía lanzar RecursoConDependenciasException");
+        } catch (RecursoConDependenciasException e) {
             assertNotNull(e);
         }
 
