@@ -24,14 +24,16 @@ public class CasoJudicialDTO {
 
     private String codigo;
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Boolean sentenciado;
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Boolean activo;
 
-    @NotBlank(groups = {OnCreate.class})
+    @NotBlank(groups = { OnCreate.class })
     private String asaltoCodigo;
 
-    @NotBlank(groups = {OnCreate.class})
+    @NotBlank(groups = { OnCreate.class })
     private String juezCodigo;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
