@@ -13,10 +13,11 @@ import java.time.LocalDateTime;
 public class BandaDTO {
 
     private Long id;
-    private String codigo;
-    
+
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private int cantMiembros;
+
+    private String codigo;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Boolean activo;
