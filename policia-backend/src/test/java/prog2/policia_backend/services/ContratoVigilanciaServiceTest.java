@@ -50,21 +50,29 @@ class ContratoVigilanciaServiceTest {
     }
 
     private Usuario crearVigilante() {
+        return crearVigilante(1L, "VIG00001");
+    }
+
+    private Usuario crearVigilante(Long id, String codigo) {
         Rol rol = new Rol("VIGILANTE", "VIG", null, false, true);
         Usuario vigilante = new Usuario(
                 "Juan Perez", LocalDate.now().minusYears(30), rol);
         vigilante.cambiarPassword("encoded");
-        ReflectionTestUtils.setField(vigilante, "id", 1L);
-        vigilante.asignarCodigo("VIG00001");
+        ReflectionTestUtils.setField(vigilante, "id", id);
+        vigilante.asignarCodigo(codigo);
 
         return vigilante;
     }
 
     private Sucursal crearSucursal() {
+        return crearSucursal(1L, "SUC00001");
+    }
+
+    private Sucursal crearSucursal(Long id, String codigo) {
         EntidadBancaria entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
         Sucursal sucursal = new Sucursal("Av. Siempre Viva 123", 10, entidad);
-        ReflectionTestUtils.setField(sucursal, "id", 1L);
-        sucursal.asignarCodigo("SUC00001");
+        ReflectionTestUtils.setField(sucursal, "id", id);
+        sucursal.asignarCodigo(codigo);
 
         return sucursal;
     }
@@ -405,9 +413,7 @@ class ContratoVigilanciaServiceTest {
                 "CDV00001", LocalDate.now().plusDays(5), true
         );
 
-        Usuario nuevoUsuario = crearVigilante();
-        ReflectionTestUtils.setField(nuevoUsuario, "id", 2L);
-        nuevoUsuario.asignarCodigo("VIG00002");
+        Usuario nuevoUsuario = crearVigilante(2L, "VIG00002");
 
         when(usuarioRepository.findByCodigo("VIG00001")).thenReturn(Optional.of(contrato.getVigilante()));
 
@@ -439,9 +445,7 @@ class ContratoVigilanciaServiceTest {
                 "CDV00001", LocalDate.now().plusDays(5), true
         );
 
-        Sucursal nuevaSucursal = crearSucursal();
-        ReflectionTestUtils.setField(nuevaSucursal, "id", 2L);
-        nuevaSucursal.asignarCodigo("SUC00002");
+        Sucursal nuevaSucursal = crearSucursal(2L, "SUC00002");
 
         when(usuarioRepository.findByCodigo("VIG00001")).thenReturn(Optional.of(contrato.getVigilante()));
 

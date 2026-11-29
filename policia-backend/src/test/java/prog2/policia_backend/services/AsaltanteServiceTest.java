@@ -57,18 +57,26 @@ class AsaltanteServiceTest {
     }
 
     private Banda crearBanda() {
+        return crearBanda(1L, "BAN00001");
+    }
+
+    private Banda crearBanda(Long id, String codigo) {
         Banda banda = new Banda();
 
-        ReflectionTestUtils.setField(banda, "id", 1L);
-        banda.asignarCodigo("BAN00001");
+        ReflectionTestUtils.setField(banda, "id", id);
+        banda.asignarCodigo(codigo);
 
         return banda;
     }
 
     private Asaltante crearAsaltante() {
+        return crearAsaltante("ASS00001");
+    }
+
+    private Asaltante crearAsaltante(String codigo) {
         Asaltante asaltante = new Asaltante("Juan Perez", crearBanda());
         ReflectionTestUtils.setField(asaltante, "id", 1L);
-        asaltante.asignarCodigo("ASS00001");
+        asaltante.asignarCodigo(codigo);
 
         return asaltante;
     }
@@ -120,25 +128,29 @@ class AsaltanteServiceTest {
         List<Asaltante> asaltantes = new ArrayList<>();
         asaltantes.add(crearAsaltante());
 
-        when(asaltanteRepository.findByActivo(true))
-                .thenReturn(asaltantes);
+        when(asaltanteRepository.findAll()).thenReturn(asaltantes);
 
         List<AsaltanteDTO> resultado = asaltanteService.listar(true);
 
         assertEquals(1, resultado.size());
         assertTrue(resultado.get(0).getActivo());
 
-        verify(asaltanteRepository).findByActivo(true);
+        verify(asaltanteRepository).findAll();
     }
 
     @Test
     void listarAsaltantesInactivos() {
-        when(asaltanteRepository.findByActivo(false))
-                .thenReturn(new ArrayList<>());
+        Asaltante inactivo = crearAsaltante("ASS00002");
+        inactivo.darDeBaja(MotivoBajaPersona.FALLECIMIENTO);
+        List<Asaltante> asaltantes = new ArrayList<>();
+        asaltantes.add(inactivo);
+        when(asaltanteRepository.findAll()).thenReturn(asaltantes);
 
         List<AsaltanteDTO> resultado = asaltanteService.listar(false);
 
-        assertTrue(resultado.isEmpty());
+        assertEquals(1, resultado.size());
+        assertFalse(resultado.get(0).getActivo());
+        verify(asaltanteRepository).findAll();
     }
 
     // BUSCAR POR CODIGO
@@ -284,10 +296,7 @@ class AsaltanteServiceTest {
     @Test
     void actualizarAsignaBandaCorrectamente() {
         Asaltante asaltante = crearAsaltante();
-        Banda nuevaBanda = crearBanda();
-
-        ReflectionTestUtils.setField(nuevaBanda, "id", 2L);
-        nuevaBanda.asignarCodigo("BAN00002");
+        Banda nuevaBanda = crearBanda(2L, "BAN00002");
 
         when(asaltanteRepository.findByCodigo("ASS00001"))
                 .thenReturn(Optional.of(asaltante));

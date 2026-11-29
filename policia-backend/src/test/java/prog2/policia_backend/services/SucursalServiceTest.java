@@ -99,8 +99,7 @@ class SucursalServiceTest {
         List<Sucursal> sucursales = new ArrayList<>();
         sucursales.add(crearSucursal());
 
-        when(sucursalRepository.findByActivo(true))
-                .thenReturn(sucursales);
+        when(sucursalRepository.findAll()).thenReturn(sucursales);
 
         List<SucursalDTO> resultado = sucursalService.listar(true);
 
@@ -110,12 +109,16 @@ class SucursalServiceTest {
 
     @Test
     void listarSucursalesInactivas() {
-        when(sucursalRepository.findByActivo(false))
-                .thenReturn(new ArrayList<Sucursal>());
+        Sucursal inactiva = crearSucursal();
+        inactiva.cerrar(MotivoCierreSucursal.CIERRE_TEMPORAL);
+        List<Sucursal> sucursales = new ArrayList<>();
+        sucursales.add(inactiva);
+        when(sucursalRepository.findAll()).thenReturn(sucursales);
 
         List<SucursalDTO> resultado = sucursalService.listar(false);
 
-        assertTrue(resultado.isEmpty());
+        assertEquals(1, resultado.size());
+        assertFalse(resultado.get(0).getActivo());
     }
 
     // BUSCAR
@@ -352,7 +355,7 @@ class SucursalServiceTest {
                 .thenReturn(Optional.of(sucursal));
 
         when(contratoRepository
-                .findBySucursal_IdAndFechaAfterAndActivoTrue(
+                .findBySucursal_IdAndFechaGreaterThanEqualAndActivoTrue(
                         1L, LocalDate.now()))
                 .thenReturn(contratos);
 

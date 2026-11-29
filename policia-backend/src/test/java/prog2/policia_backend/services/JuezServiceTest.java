@@ -74,24 +74,28 @@ class JuezServiceTest {
         List<Juez> jueces = new ArrayList<>();
         jueces.add(crearJuez());
 
-        when(juezRepository.findByActivo(true)).thenReturn(jueces);
+        when(juezRepository.findAll()).thenReturn(jueces);
 
         List<JuezDTO> resultado = juezService.listar(true);
 
         assertEquals(1, resultado.size());
         assertTrue(resultado.get(0).getActivo());
 
-        verify(juezRepository).findByActivo(true);
+        verify(juezRepository).findAll();
     }
 
     @Test
     void listarJuecesInactivos() {
-        when(juezRepository.findByActivo(false))
-                .thenReturn(new ArrayList<Juez>());
+        Juez inactivo = crearJuez();
+        inactivo.darDeBaja(MotivoBajaPersona.FALLECIMIENTO);
+        List<Juez> jueces = new ArrayList<>();
+        jueces.add(inactivo);
+        when(juezRepository.findAll()).thenReturn(jueces);
 
         List<JuezDTO> resultado = juezService.listar(false);
 
-        assertTrue(resultado.isEmpty());
+        assertEquals(1, resultado.size());
+        assertFalse(resultado.get(0).getActivo());
     }
 
     // BUSCAR

@@ -70,17 +70,25 @@ class AsaltoServiceTest {
     }
 
     private Asaltante crearAsaltante() {
+        return crearAsaltante(1L, "ASS00001");
+    }
+
+    private Asaltante crearAsaltante(Long id, String codigo) {
         Asaltante asaltante = new Asaltante("Juan Perez", null);
-        ReflectionTestUtils.setField(asaltante, "id", 1L);
-        asaltante.asignarCodigo("ASS00001");
+        ReflectionTestUtils.setField(asaltante, "id", id);
+        asaltante.asignarCodigo(codigo);
         return asaltante;
     }
 
     private Sucursal crearSucursal() {
+        return crearSucursal(1L, "SUC00001");
+    }
+
+    private Sucursal crearSucursal(Long id, String codigo) {
         EntidadBancaria entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
         Sucursal sucursal = new Sucursal("Calle Principal 123", 10, entidad);
-        ReflectionTestUtils.setField(sucursal, "id", 1L);
-        sucursal.asignarCodigo("SUC00001");
+        ReflectionTestUtils.setField(sucursal, "id", id);
+        sucursal.asignarCodigo(codigo);
         return sucursal;
     }
 
@@ -405,9 +413,7 @@ class AsaltoServiceTest {
         Asalto asalto = crearAsalto();
         configurarAsaltoExistente(asalto);
 
-        Sucursal nuevaSucursal = crearSucursal();
-        ReflectionTestUtils.setField(nuevaSucursal, "id", 2L);
-        nuevaSucursal.asignarCodigo("SUC00002");
+        Sucursal nuevaSucursal = crearSucursal(2L, "SUC00002");
 
         when(sucursalRepository.findByCodigo("SUC00002"))
                 .thenReturn(Optional.of(nuevaSucursal));
@@ -427,9 +433,7 @@ class AsaltoServiceTest {
         Asalto asalto = crearAsalto();
         configurarAsaltoExistente(asalto);
 
-        Asaltante nuevo = crearAsaltante();
-        ReflectionTestUtils.setField(nuevo, "id", 2L);
-        nuevo.asignarCodigo("ASS00002");
+        Asaltante nuevo = crearAsaltante(2L, "ASS00002");
 
         when(asaltanteRepository.findByCodigo("ASS00001"))
                 .thenReturn(Optional.of(asalto.getAsaltantes().get(0)));
@@ -531,6 +535,8 @@ class AsaltoServiceTest {
     void actualizarRechazaAsaltanteDuplicado() {
         Asalto asalto = crearAsalto();
         configurarAsaltoExistente(asalto);
+        when(asaltanteRepository.findByCodigo("ASS00001"))
+                .thenReturn(Optional.of(asalto.getAsaltantes().get(0)));
 
         AsaltoDTO dto = new AsaltoDTO();
         dto.setAsaltantesCodigos(
@@ -584,9 +590,7 @@ class AsaltoServiceTest {
 
         configurarAsaltoExistente(asalto);
 
-        Sucursal nuevaSucursal = crearSucursal();
-        ReflectionTestUtils.setField(nuevaSucursal, "id", 2L);
-        nuevaSucursal.asignarCodigo("SUC00002");
+        Sucursal nuevaSucursal = crearSucursal(2L, "SUC00002");
 
         when(sucursalRepository.findByCodigo("SUC00002"))
                 .thenReturn(Optional.of(nuevaSucursal));
@@ -611,21 +615,28 @@ class AsaltoServiceTest {
     void actualizarAgregaAsaltanteConCasoJudicial() {
         Asalto asalto = crearAsalto();
         CasoJudicial caso = mock(CasoJudicial.class);
+        when(caso.getId()).thenReturn(1L);
 
         org.springframework.test.util.ReflectionTestUtils
                 .setField(asalto, "casoJudicial", caso);
 
         configurarAsaltoExistente(asalto);
 
-        Asaltante nuevo = crearAsaltante();
-        ReflectionTestUtils.setField(nuevo, "id", 2L);
-        nuevo.asignarCodigo("ASS00002");
+        Asaltante nuevo = crearAsaltante(2L, "ASS00002");
+        SentenciaAsaltante participacionExistente =
+                new SentenciaAsaltante(caso, asalto.getAsaltantes().get(0));
+        SentenciaAsaltante participacionNueva =
+                new SentenciaAsaltante(caso, nuevo);
+        List<SentenciaAsaltante> participaciones =
+                Arrays.asList(participacionExistente, participacionNueva);
 
         when(asaltanteRepository.findByCodigo("ASS00001"))
                 .thenReturn(Optional.of(asalto.getAsaltantes().get(0)));
 
         when(asaltanteRepository.findByCodigo("ASS00002"))
                 .thenReturn(Optional.of(nuevo));
+        when(sentenciaAsaltanteRepository.findByCasoJudicial_Id(1L))
+                .thenReturn(participaciones);
 
         AsaltoDTO dto = new AsaltoDTO();
         dto.setAsaltantesCodigos(
@@ -640,7 +651,7 @@ class AsaltoServiceTest {
         verify(sentenciaAsaltanteRepository)
                 .save(any(SentenciaAsaltante.class));
 
-        verify(caso).actualizarEstadoSentenciado(false);
+        verify(caso).actualizarEstadoPorParticipaciones(participaciones);
         verify(casoJudicialRepository).save(caso);
         verify(asaltoRepository).save(asalto);
     }

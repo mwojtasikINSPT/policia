@@ -73,8 +73,7 @@ class EntidadBancariaServiceTest {
         List<EntidadBancaria> entidades = new ArrayList<>();
         entidades.add(crearEntidad());
 
-        when(entidadRepository.findByActivo(true))
-                .thenReturn(entidades);
+        when(entidadRepository.findAll()).thenReturn(entidades);
 
         List<EntidadBancariaDTO> resultado
                 = entidadService.listar(true);
@@ -82,18 +81,22 @@ class EntidadBancariaServiceTest {
         assertEquals(1, resultado.size());
         assertTrue(resultado.get(0).getActivo());
 
-        verify(entidadRepository).findByActivo(true);
+        verify(entidadRepository).findAll();
     }
 
     @Test
     void listarEntidadesInactivas() {
-        when(entidadRepository.findByActivo(false))
-                .thenReturn(new ArrayList<EntidadBancaria>());
+        EntidadBancaria inactiva = crearEntidad();
+        inactiva.darDeBaja(MotivoBajaEntidadBancaria.CIERRE_DEFINITIVO);
+        List<EntidadBancaria> entidades = new ArrayList<>();
+        entidades.add(inactiva);
+        when(entidadRepository.findAll()).thenReturn(entidades);
 
         List<EntidadBancariaDTO> resultado
                 = entidadService.listar(false);
 
-        assertTrue(resultado.isEmpty());
+        assertEquals(1, resultado.size());
+        assertFalse(resultado.get(0).getActivo());
     }
 
     // BUSCAR POR CODIGO
@@ -445,7 +448,7 @@ class EntidadBancariaServiceTest {
         List<EntidadBancaria> entidades = new ArrayList<>();
         entidades.add(crearEntidad());
 
-        when(entidadRepository.findByActivo(true)).thenReturn(entidades);
+        when(entidadRepository.findAll()).thenReturn(entidades);
 
         List<EntidadBancariaDTO> resultado
                 = entidadService.listar(true);

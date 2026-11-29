@@ -88,26 +88,30 @@ class BandaServiceTest {
         List<Banda> bandas = new ArrayList<>();
         bandas.add(crearBanda());
 
-        when(bandaRepository.findByActivo(true)).thenReturn(bandas);
+        when(bandaRepository.findAll()).thenReturn(bandas);
 
         List<BandaDTO> resultado = bandaService.listar(true);
 
         assertEquals(1, resultado.size());
         assertTrue(resultado.get(0).getActivo());
 
-        verify(bandaRepository).findByActivo(true);
+        verify(bandaRepository).findAll();
     }
 
     @Test
     void listarBandasInactivas() {
-        when(bandaRepository.findByActivo(false))
-                .thenReturn(new ArrayList<Banda>());
+        Banda inactiva = crearBanda();
+        inactiva.darDeBaja();
+        List<Banda> bandas = new ArrayList<>();
+        bandas.add(inactiva);
+        when(bandaRepository.findAll()).thenReturn(bandas);
 
         List<BandaDTO> resultado = bandaService.listar(false);
 
-        assertTrue(resultado.isEmpty());
+        assertEquals(1, resultado.size());
+        assertFalse(resultado.get(0).getActivo());
 
-        verify(bandaRepository).findByActivo(false);
+        verify(bandaRepository).findAll();
     }
 
     // BUSCAR POR CODIGO

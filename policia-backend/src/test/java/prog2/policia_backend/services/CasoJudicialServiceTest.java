@@ -422,6 +422,7 @@ class CasoJudicialServiceTest {
     @Test
     void eliminarCasoCorrectamente() {
         CasoJudicial caso = crearCaso();
+        caso.cerrarAutomaticamente(true);
         caso.reabrirPorApelacion("Revisión de sentencia");
         configurarCasoExistente(caso);
 
@@ -488,6 +489,7 @@ class CasoJudicialServiceTest {
     void actualizarEstadoSentenciadoCompleto() {
         CasoJudicial caso = crearCaso();
         SentenciaAsaltante sentencia = mock(SentenciaAsaltante.class);
+        when(sentencia.getCasoJudicial()).thenReturn(caso);
 
         when(sentencia.getAsaltante())
                 .thenReturn(caso.getAsalto().getAsaltantes().get(0));
@@ -816,6 +818,7 @@ class CasoJudicialServiceTest {
 
         when(sentencia.getAsaltante())
                 .thenReturn(caso.getAsalto().getAsaltantes().get(0));
+        when(sentencia.getCasoJudicial()).thenReturn(caso);
 
         when(sentencia.isSentenciado()).thenReturn(true);
         when(sentencia.isCondenado()).thenReturn(true);
@@ -846,6 +849,9 @@ class CasoJudicialServiceTest {
                 .thenReturn(Arrays.asList(sentencia));
 
         when(sentencia.getAsaltante()).thenReturn(asaltante);
+        CasoJudicial caso = mock(CasoJudicial.class);
+        when(caso.getCodigo()).thenReturn("CJU00001");
+        when(sentencia.getCasoJudicial()).thenReturn(caso);
         when(sentencia.isSentenciado()).thenReturn(false);
 
         List<SentenciaAsaltanteDTO> resultado

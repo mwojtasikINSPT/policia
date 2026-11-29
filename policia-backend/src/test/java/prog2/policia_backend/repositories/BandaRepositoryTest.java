@@ -114,13 +114,14 @@ class BandaRepositoryTest {
     }
 
     @Test
-    void actualizarCodigoCorrectamente() {
-        banda.asignarCodigo("BAN00002");
-        bandaRepository.saveAndFlush(banda);
+    void impedirModificarCodigoDefinitivo() {
+        assertThrows(
+                prog2.policia_backend.exceptions.OperacionNoPermitidaException.class,
+                () -> banda.asignarCodigo("BAN00002"));
 
         Banda resultado = recargarBanda();
 
-        assertEquals("BAN00002", resultado.getCodigo());
+        assertEquals("BAN00001", resultado.getCodigo());
     }
 
     @Test

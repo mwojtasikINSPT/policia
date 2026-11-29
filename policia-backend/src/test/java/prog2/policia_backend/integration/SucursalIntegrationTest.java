@@ -148,12 +148,12 @@ class SucursalIntegrationTest {
         otro = usuarioRepository.saveAndFlush(otro);
 
         ContratoVigilancia contratoPropio = new ContratoVigilancia(
-                LocalDate.now(), null, propio, sucursal);
+                LocalDate.now(), false, propio, sucursal);
         contratoPropio.asignarCodigo("CDV00001");
         contratoRepository.saveAndFlush(contratoPropio);
 
         ContratoVigilancia contratoAjeno = new ContratoVigilancia(
-                LocalDate.now(), null, otro, sucursal);
+                LocalDate.now(), false, otro, sucursal);
         contratoAjeno.asignarCodigo("CDV00002");
         contratoRepository.saveAndFlush(contratoAjeno);
 

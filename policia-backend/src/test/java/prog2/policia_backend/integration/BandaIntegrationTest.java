@@ -101,11 +101,14 @@ class BandaIntegrationTest {
 
     @Test
     @WithMockUser(authorities = "LECTURA_BANDA")
-    void filtrarBandasInactivas() throws Exception {
-        mockMvc.perform(get("/api/bandas")
-                .param("activo", "false"))
+    void listarIncluyeBandasInactivasParaFiltradoVisual() throws Exception {
+        banda.darDeBaja();
+        bandaRepository.saveAndFlush(banda);
+
+        mockMvc.perform(get("/api/bandas"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].activo").value(false));
     }
 
     @Test

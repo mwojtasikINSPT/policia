@@ -93,11 +93,14 @@ class AsaltanteIntegrationTest {
 
     @Test
     @WithMockUser(authorities = "LECTURA_ASALTANTE")
-    void filtrarAsaltantesInactivos() throws Exception {
-        mockMvc.perform(get("/api/asaltantes")
-                .param("activo", "false"))
+    void listarIncluyeAsaltantesInactivosParaFiltradoVisual() throws Exception {
+        asaltante.darDeBaja(MotivoBajaPersona.FALLECIMIENTO);
+        asaltanteRepository.saveAndFlush(asaltante);
+
+        mockMvc.perform(get("/api/asaltantes"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].activo").value(false));
     }
 
     @Test
@@ -117,7 +120,7 @@ class AsaltanteIntegrationTest {
     }
 
     @Test
-    @WithMockUser(authorities = "ESCRITURA_ASALTANTE")
+    @WithMockUser(authorities = {"ESCRITURA_ASALTANTE", "LECTURA_BANDA"})
     void crearAsaltanteCorrectamente() throws Exception {
         String json = """
                 {
@@ -136,6 +139,24 @@ class AsaltanteIntegrationTest {
                 .andExpect(jsonPath("$.activo").value(true));
 
         assertEquals(2, asaltanteRepository.count());
+    }
+
+    @Test
+    @WithMockUser(authorities = "ESCRITURA_ASALTANTE")
+    void impedirAsignarBandaSinPermisoDeLectura() throws Exception {
+        String json = """
+                {
+                    "nombre": "Pedro Gomez",
+                    "bandaCodigo": "BAN00001"
+                }
+                """;
+
+        mockMvc.perform(post("/api/asaltantes")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isForbidden());
+
+        assertEquals(1, asaltanteRepository.count());
     }
 
     @Test
@@ -176,7 +197,7 @@ class AsaltanteIntegrationTest {
     }
 
     @Test
-    @WithMockUser(authorities = "ESCRITURA_ASALTANTE")
+    @WithMockUser(authorities = {"ESCRITURA_ASALTANTE", "LECTURA_BANDA"})
     void impedirAsaltanteConBandaInactiva() throws Exception {
         banda.darDeBaja();
         bandaRepository.saveAndFlush(banda);

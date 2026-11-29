@@ -128,16 +128,21 @@ class UsuarioServiceTest {
     @Test
     void listarUsuariosPorEstado() {
         Usuario usuario = crearUsuario("ADM00001", "Juan Perez", true);
+        Usuario inactivo = crearUsuario("ADM00002", "Maria Gomez", false);
+        ReflectionTestUtils.setField(inactivo, "id", 2L);
 
         List<Usuario> usuarios = new ArrayList<>();
         usuarios.add(usuario);
+        usuarios.add(inactivo);
 
-        when(usuarioRepository.findByActivo(true)).thenReturn(usuarios);
+        when(usuarioRepository.findAll()).thenReturn(usuarios);
 
         List<UsuarioDTO> resultado = usuarioService.listar(true);
 
-        assertEquals(1, resultado.size());
-        verify(usuarioRepository).findByActivo(true);
+        assertEquals(2, resultado.size());
+        assertTrue(resultado.get(0).getActivo());
+        assertFalse(resultado.get(1).getActivo());
+        verify(usuarioRepository).findAll();
     }
 
     @Test
@@ -164,7 +169,7 @@ class UsuarioServiceTest {
     }
 
     @Test
-    void listarPropioNoDevuelveUsuarioConEstadoDiferente() {
+    void listarPropioNoAplicaFiltroVisualDeEstado() {
         Usuario usuario = crearUsuario("ADM00001", "Juan Perez", true);
 
         when(usuarioRepository.findByCodigo("ADM00001"))
@@ -172,7 +177,8 @@ class UsuarioServiceTest {
 
         List<UsuarioDTO> resultado = usuarioService.listarPropio("ADM00001", false);
 
-        assertTrue(resultado.isEmpty());
+        assertEquals(1, resultado.size());
+        assertEquals("ADM00001", resultado.get(0).getCodigo());
     }
 
     @Test
