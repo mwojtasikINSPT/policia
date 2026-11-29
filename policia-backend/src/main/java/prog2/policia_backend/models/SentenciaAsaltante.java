@@ -3,6 +3,7 @@ package prog2.policia_backend.models;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import prog2.policia_backend.enums.EstadoParticipacionJudicial;
 import prog2.policia_backend.exceptions.CasoCondenadoSinCarcelException;
 import prog2.policia_backend.exceptions.CasoSentenciadoException;
 import prog2.policia_backend.exceptions.CasoSinCondenaConCarcelException;
@@ -13,11 +14,9 @@ import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 @Entity
 @Getter
 @NoArgsConstructor
-@Table(
-        uniqueConstraints = {
-            @UniqueConstraint(columnNames = {"caso_judicial_id", "asaltante_id"})
-        }
-)
+@Table(uniqueConstraints = {
+        @UniqueConstraint(columnNames = { "caso_judicial_id", "asaltante_id" })
+})
 public class SentenciaAsaltante extends EntidadAuditable {
 
     @Id
@@ -41,15 +40,26 @@ public class SentenciaAsaltante extends EntidadAuditable {
     private EstadoParticipacionJudicial estado = EstadoParticipacionJudicial.PENDIENTE;
 
     public SentenciaAsaltante(CasoJudicial casoJudicial, Asaltante asaltante) {
+        if (casoJudicial == null || asaltante == null) {
+            throw new OperacionNoPermitidaException(
+                    "El caso judicial y el asaltante son obligatorios");
+        }
         this.casoJudicial = casoJudicial;
         this.asaltante = asaltante;
     }
 
     public void registrarSentencia(boolean condenado, int tiempoCarcel) {
         validarDatosCondena(condenado, tiempoCarcel);
+
         if (sentenciado) {
             throw new CasoSentenciadoException();
         }
+
+        if (estado == EstadoParticipacionJudicial.EXTINGUIDO_POR_FALLECIMIENTO) {
+            throw new OperacionNoPermitidaException(
+                    "No se puede sentenciar una participación extinguida por fallecimiento");
+        }
+
         this.condenado = condenado;
         this.tiempoCarcel = tiempoCarcel;
         this.sentenciado = true;

@@ -13,9 +13,10 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import prog2.policia_backend.enums.MotivoBajaContrato;
+import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.models.ContratoVigilancia;
 import prog2.policia_backend.models.EntidadBancaria;
-import prog2.policia_backend.models.MotivoBajaContrato;
 import prog2.policia_backend.models.Rol;
 import prog2.policia_backend.models.Sucursal;
 import prog2.policia_backend.models.Usuario;
@@ -66,46 +67,27 @@ class ContratoVigilanciaIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        Rol rol = new Rol();
-        rol.setCodigo("ROL00001");
-        rol.setNombre("VIGILANTE");
-        rol.setPrefijo("VIG");
-        rol.setDescripcion("Rol de vigilancia");
-        rol.setActivo(true);
-        rol.setHabilitadoParaVigilancia(true);
+        Rol rol = new Rol("VIGILANTE", "VIG", "Rol de vigilancia", false, true);
+        rol.asignarCodigo("ROL00001");
         rol = rolRepository.saveAndFlush(rol);
 
-        vigilante = new Usuario();
-        vigilante.setCodigo("VIG00001");
-        vigilante.setNombre("Juan Perez");
-        vigilante.setPassword("clave123");
-        vigilante.setFechaNacimiento(LocalDate.now().minusYears(30));
-        vigilante.asignarRolInicial(rol);
-        vigilante.setActivo(true);
+        vigilante = new Usuario(
+                "Juan Perez", LocalDate.now().minusYears(30), rol);
+        vigilante.cambiarPassword("clave123");
+        vigilante.asignarCodigo("VIG00001");
         vigilante = usuarioRepository.saveAndFlush(vigilante);
 
-        EntidadBancaria entidad = new EntidadBancaria();
-        entidad.setCodigo("EB00001");
-        entidad.setNombre("Banco Nacional");
-        entidad.setDomicilioCentral("Buenos Aires");
-        entidad.setActivo(true);
+        EntidadBancaria entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
+        entidad.asignarCodigo("EB00001");
         entidad = entidadRepository.saveAndFlush(entidad);
 
-        sucursal = new Sucursal();
-        sucursal.setCodigo("SUC00001");
-        sucursal.setDomicilio("Corrientes 1234");
-        sucursal.setCantEmpleados(20);
-        sucursal.setEntidadBancaria(entidad);
-        sucursal.setActivo(true);
+        sucursal = new Sucursal("Corrientes 1234", 20, entidad);
+        sucursal.asignarCodigo("SUC00001");
         sucursal = sucursalRepository.saveAndFlush(sucursal);
 
-        contrato = new ContratoVigilancia();
-        contrato.setCodigo("CDV00001");
-        contrato.setFecha(LocalDate.now().plusDays(10));
-        contrato.setConArma(true);
-        contrato.setVigilante(vigilante);
-        contrato.setSucursal(sucursal);
-        contrato.setActivo(true);
+        contrato = new ContratoVigilancia(
+                LocalDate.now().plusDays(10), true, vigilante, sucursal);
+        contrato.asignarCodigo("CDV00001");
         contrato = contratoRepository.saveAndFlush(contrato);
     }
 
@@ -237,7 +219,7 @@ class ContratoVigilanciaIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_CONTRATO_VIGILANCIA")
     void impedirBajaDeContratoInactivo() throws Exception {
-        contrato.setActivo(false);
+        contrato.darDeBaja(MotivoBajaContrato.CANCELACION);
         contratoRepository.saveAndFlush(contrato);
 
         mockMvc.perform(patch("/api/contratos-vigilancia/CDV00001/baja").contentType(MediaType.APPLICATION_JSON).content("{\"motivoBaja\":\"CANCELACION\"}"))
@@ -247,7 +229,7 @@ class ContratoVigilanciaIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_CONTRATO_VIGILANCIA")
     void impedirContratoConVigilanteInactivo() throws Exception {
-        vigilante.setActivo(false);
+        vigilante.darDeBaja(MotivoBajaPersona.RENUNCIA);
         usuarioRepository.saveAndFlush(vigilante);
 
         String json = crearJson(

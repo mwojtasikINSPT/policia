@@ -63,8 +63,7 @@ public class EntidadBancariaService {
 
         entidad = entidadBancariaRepository.save(entidad);
 
-        entidad.setCodigo(GeneradorCodigo.generar("EBA", entidad.getId()));
-        entidad.setActivo(true);
+        entidad.asignarCodigo(GeneradorCodigo.generar("EBA", entidad.getId()));
 
         entidad = entidadBancariaRepository.save(entidad);
 
@@ -85,10 +84,11 @@ public class EntidadBancariaService {
                 throw new OperacionNoPermitidaException("Ya existe una entidad bancaria con ese nombre");
             }
 
-            entidad.setNombre(nombre);
+            entidad.cambiarNombre(nombre);
         }
         if (dto.getDomicilioCentral() != null && !dto.getDomicilioCentral().isBlank()) {
-            entidad.setDomicilioCentral(NormalizadorTexto.normalizarParaGuardar(dto.getDomicilioCentral()));
+            entidad.cambiarDomicilioCentral(
+                    NormalizadorTexto.normalizarParaGuardar(dto.getDomicilioCentral()));
         }
 
         return convertirADTO(entidadBancariaRepository.save(entidad));
@@ -109,8 +109,7 @@ public class EntidadBancariaService {
             throw new EntidadBancariaConSucursalesException();
         }
 
-        entidadBancaria.setActivo(false);
-        entidadBancaria.setMotivoBaja(dto.getMotivoBaja());
+        entidadBancaria.darDeBaja(dto.getMotivoBaja());
         entidadBancariaRepository.save(entidadBancaria);
     }
 
@@ -122,8 +121,7 @@ public class EntidadBancariaService {
             throw new EntidadYaActivaException();
         }
 
-        entidadBancaria.setActivo(true);
-        entidadBancaria.setMotivoBaja(null);
+        entidadBancaria.reactivar();
 
         entidadBancaria = entidadBancariaRepository.save(entidadBancaria);
 
@@ -150,12 +148,8 @@ public class EntidadBancariaService {
     private EntidadBancaria convertirAEntidad(
             EntidadBancariaDTO dto) {
 
-        EntidadBancaria entidad = new EntidadBancaria();
-
-        entidad.setDomicilioCentral(dto.getDomicilioCentral());
-        entidad.setNombre(NormalizadorTexto.normalizarParaGuardar(dto.getNombre()));
-
-        return entidad;
+        String nombre = NormalizadorTexto.normalizarParaGuardar(dto.getNombre());
+        return new EntidadBancaria(nombre, dto.getDomicilioCentral());
     }
 
     // --------

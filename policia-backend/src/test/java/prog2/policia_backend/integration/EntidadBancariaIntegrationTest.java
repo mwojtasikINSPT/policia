@@ -11,8 +11,8 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import prog2.policia_backend.enums.MotivoBajaEntidadBancaria;
 import prog2.policia_backend.models.EntidadBancaria;
-import prog2.policia_backend.models.MotivoBajaEntidadBancaria;
 import prog2.policia_backend.models.Sucursal;
 import prog2.policia_backend.repositories.EntidadBancariaRepository;
 import prog2.policia_backend.repositories.SucursalRepository;
@@ -47,11 +47,8 @@ class EntidadBancariaIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        entidad = new EntidadBancaria();
-        entidad.setCodigo("EBA00001");
-        entidad.setNombre("Banco Nacional");
-        entidad.setDomicilioCentral("Buenos Aires");
-        entidad.setActivo(true);
+        entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
+        entidad.asignarCodigo("EBA00001");
 
         entidad = entidadRepository.saveAndFlush(entidad);
     }
@@ -198,12 +195,8 @@ class EntidadBancariaIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_ENTIDAD_BANCARIA")
     void impedirBajaConSucursalActiva() throws Exception {
-        Sucursal sucursal = new Sucursal();
-        sucursal.setCodigo("SUC00001");
-        sucursal.setDomicilio("Corrientes 1234");
-        sucursal.setCantEmpleados(20);
-        sucursal.setEntidadBancaria(entidad);
-        sucursal.setActivo(true);
+        Sucursal sucursal = new Sucursal("Corrientes 1234", 20, entidad);
+        sucursal.asignarCodigo("SUC00001");
         sucursalRepository.saveAndFlush(sucursal);
 
         String json = """
@@ -224,8 +217,7 @@ class EntidadBancariaIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_ENTIDAD_BANCARIA")
     void reactivarEntidadCorrectamente() throws Exception {
-        entidad.setActivo(false);
-        entidad.setMotivoBaja(MotivoBajaEntidadBancaria.FUSION);
+        entidad.darDeBaja(MotivoBajaEntidadBancaria.FUSION);
         entidadRepository.saveAndFlush(entidad);
 
         mockMvc.perform(patch("/api/entidades-bancarias/EBA00001/reactivar"))

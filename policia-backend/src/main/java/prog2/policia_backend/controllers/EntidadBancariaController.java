@@ -11,7 +11,7 @@ import org.springframework.validation.annotation.Validated;
 
 import prog2.policia_backend.DTOs.EntidadBancariaDTO;
 import prog2.policia_backend.DTOs.SucursalDTO;
-import prog2.policia_backend.models.MotivoBajaEntidadBancaria;
+import prog2.policia_backend.enums.MotivoBajaEntidadBancaria;
 import prog2.policia_backend.services.EntidadBancariaService;
 import prog2.policia_backend.services.SucursalService;
 import prog2.policia_backend.validations.OnCreate;

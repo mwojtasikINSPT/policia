@@ -48,16 +48,6 @@ public class SesionUsuario {
         permisos.clear();
     }
 
-    public void actualizarContrasena(String nuevaContrasena) {
-        if (!estaAutenticado()) {
-            throw new IllegalStateException("No existe una sesión autenticada.");
-        }
-        if (nuevaContrasena == null || nuevaContrasena.isBlank()) {
-            throw new IllegalArgumentException("La nueva contraseña es obligatoria.");
-        }
-        this.contrasena = nuevaContrasena;
-    }
-
     public boolean tienePermiso(String permisoBuscado) {
         if (!estaAutenticado() || permisoBuscado == null || permisoBuscado.isBlank()) {
             return false;

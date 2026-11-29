@@ -29,12 +29,8 @@ class RolRepositoryTest {
     void setUp() {
         rolRepository.deleteAll();
 
-        rol = new Rol();
-        rol.setCodigo("ROL00001");
-        rol.setNombre("Administrador");
-        rol.setPrefijo("ADM");
-        rol.setDescripcion("Acceso administrativo");
-        rol.setActivo(true);
+        rol = new Rol("Administrador", "ADM", "Acceso administrativo", false, false);
+        rol.asignarCodigo("ROL00001");
 
         rolRepository.saveAndFlush(rol);
     }

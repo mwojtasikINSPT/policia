@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.test.context.TestPropertySource;
 
+import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.models.Rol;
 import prog2.policia_backend.models.Usuario;
 
@@ -36,22 +37,15 @@ class UsuarioRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        Rol rol = new Rol();
-        rol.setCodigo("ROL00001");
-        rol.setNombre("Vigilante");
-        rol.setPrefijo("VIG");
-        rol.setDescripcion("Rol de vigilancia");
-        rol.setActivo(true);
+        Rol rol = new Rol("Vigilante", "VIG", "Rol de vigilancia", false, false);
+        rol.asignarCodigo("ROL00001");
 
         rol = rolRepository.saveAndFlush(rol);
 
-        vigilante = new Usuario();
-        vigilante.setCodigo("VIG00001");
-        vigilante.setNombre("Juan Perez");
-        vigilante.setPassword("password123");
-        vigilante.setFechaNacimiento(LocalDate.now().minusYears(30));
-        vigilante.asignarRolInicial(rol);
-        vigilante.setActivo(true);
+        vigilante = new Usuario(
+                "Juan Perez", LocalDate.now().minusYears(30), rol);
+        vigilante.cambiarPassword("password123");
+        vigilante.asignarCodigo("VIG00001");
 
         vigilante = usuarioRepository.saveAndFlush(vigilante);
     }
@@ -125,7 +119,7 @@ class UsuarioRepositoryTest {
 
     @Test
     void actualizarUsuarioCorrectamente() {
-        vigilante.setNombre("Pedro Gomez");
+        vigilante.cambiarNombre("Pedro Gomez");
         usuarioRepository.saveAndFlush(vigilante);
 
         Usuario resultado
@@ -136,7 +130,7 @@ class UsuarioRepositoryTest {
 
     @Test
     void desactivarUsuarioCorrectamente() {
-        vigilante.setActivo(false);
+        vigilante.darDeBaja(MotivoBajaPersona.RENUNCIA);
         usuarioRepository.saveAndFlush(vigilante);
 
         List<Usuario> resultado

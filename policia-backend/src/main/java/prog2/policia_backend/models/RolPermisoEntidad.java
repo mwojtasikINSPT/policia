@@ -5,6 +5,8 @@ import java.util.Objects;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.AccessLevel;
+import prog2.policia_backend.enums.Entidad;
+import prog2.policia_backend.enums.Permiso;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 
 @Entity

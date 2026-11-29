@@ -22,8 +22,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import prog2.policia_backend.DTOs.AsaltoDTO;
+import prog2.policia_backend.enums.MotivoCierreSucursal;
 import prog2.policia_backend.exceptions.AsaltanteConCasoJudicialException;
 import prog2.policia_backend.exceptions.AsaltanteDuplicadoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
@@ -33,6 +35,7 @@ import prog2.policia_backend.exceptions.SucursalYaCerradaException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Asalto;
 import prog2.policia_backend.models.CasoJudicial;
+import prog2.policia_backend.models.EntidadBancaria;
 import prog2.policia_backend.models.SentenciaAsaltante;
 import prog2.policia_backend.models.Sucursal;
 import prog2.policia_backend.repositories.AsaltanteRepository;
@@ -76,10 +79,10 @@ class AsaltoServiceTest {
     }
 
     private Sucursal crearSucursal() {
-        Sucursal sucursal = new Sucursal();
-        sucursal.setId(1L);
-        sucursal.setCodigo("SUC00001");
-        sucursal.setActivo(true);
+        EntidadBancaria entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
+        Sucursal sucursal = new Sucursal("Calle Principal 123", 10, entidad);
+        ReflectionTestUtils.setField(sucursal, "id", 1L);
+        sucursal.asignarCodigo("SUC00001");
         return sucursal;
     }
 
@@ -379,7 +382,7 @@ class AsaltoServiceTest {
     @Test
     void guardarRechazaSucursalCerrada() {
         Sucursal sucursal = crearSucursal();
-        sucursal.setActivo(false);
+        sucursal.cerrar(MotivoCierreSucursal.CIERRE_TEMPORAL);
 
         when(asaltanteRepository.findByCodigo("ASS00001"))
                 .thenReturn(Optional.of(crearAsaltante()));
@@ -405,8 +408,8 @@ class AsaltoServiceTest {
         configurarAsaltoExistente(asalto);
 
         Sucursal nuevaSucursal = crearSucursal();
-        nuevaSucursal.setId(2L);
-        nuevaSucursal.setCodigo("SUC00002");
+        ReflectionTestUtils.setField(nuevaSucursal, "id", 2L);
+        nuevaSucursal.asignarCodigo("SUC00002");
 
         when(sucursalRepository.findByCodigo("SUC00002"))
                 .thenReturn(Optional.of(nuevaSucursal));
@@ -507,7 +510,7 @@ class AsaltoServiceTest {
         configurarAsaltoExistente(asalto);
 
         Sucursal sucursal = crearSucursal();
-        sucursal.setActivo(false);
+        sucursal.cerrar(MotivoCierreSucursal.CIERRE_DEFINITIVO);
 
         when(sucursalRepository.findByCodigo("SUC00002"))
                 .thenReturn(Optional.of(sucursal));
@@ -584,8 +587,8 @@ class AsaltoServiceTest {
         configurarAsaltoExistente(asalto);
 
         Sucursal nuevaSucursal = crearSucursal();
-        nuevaSucursal.setId(2L);
-        nuevaSucursal.setCodigo("SUC00002");
+        ReflectionTestUtils.setField(nuevaSucursal, "id", 2L);
+        nuevaSucursal.asignarCodigo("SUC00002");
 
         when(sucursalRepository.findByCodigo("SUC00002"))
                 .thenReturn(Optional.of(nuevaSucursal));

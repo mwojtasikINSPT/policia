@@ -9,19 +9,19 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 
-import lombok.AllArgsConstructor;
-import lombok.EqualsAndHashCode;
 import lombok.Getter;
-import lombok.Setter;
 import lombok.NoArgsConstructor;
+import prog2.policia_backend.enums.MotivoCierreSucursal;
+import prog2.policia_backend.exceptions.MotivoCierreSucursalObligatorioException;
+import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
+import prog2.policia_backend.exceptions.SucursalNoReactivableException;
+import prog2.policia_backend.exceptions.SucursalYaActivaException;
+import prog2.policia_backend.exceptions.SucursalYaCerradaException;
 
-//Cada S pertenece a una EB
+//Cada Suc pertenece a una EBa
 @Entity
 @Getter
-@Setter
-@EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@AllArgsConstructor
 public class Sucursal extends EntidadAuditable {
 
     @Id
@@ -39,4 +39,61 @@ public class Sucursal extends EntidadAuditable {
 
     @Enumerated(EnumType.STRING)
     private MotivoCierreSucursal motivoCierre;
+
+    public Sucursal(String domicilio, Integer cantEmpleados, EntidadBancaria entidadBancaria) {
+        cambiarDomicilio(domicilio);
+        actualizarCantidadEmpleados(cantEmpleados);
+        cambiarEntidadBancaria(entidadBancaria);
+    }
+
+    public void asignarCodigo(String codigo) {
+        this.codigo = codigo;
+    }
+
+    public void cambiarDomicilio(String domicilio) {
+        if (domicilio == null || domicilio.isBlank()) {
+            throw new OperacionNoPermitidaException("El domicilio de la sucursal es obligatorio");
+        }
+        this.domicilio = domicilio;
+    }
+
+    public void actualizarCantidadEmpleados(Integer cantidad) {
+        if (cantidad == null || cantidad < 0) {
+            throw new OperacionNoPermitidaException("La cantidad de empleados no puede ser negativa ni nula");
+        }
+        this.cantEmpleados = cantidad;
+    }
+
+    public void cambiarEntidadBancaria(EntidadBancaria entidadBancaria) {
+        if (entidadBancaria == null) {
+            throw new OperacionNoPermitidaException("La sucursal debe pertenecer a una entidad bancaria");
+        }
+        this.entidadBancaria = entidadBancaria;
+    }
+
+    public void validarPuedeCerrarse(MotivoCierreSucursal motivo) {
+        if (!activo) {
+            throw new SucursalYaCerradaException();
+        }
+        if (motivo == null) {
+            throw new MotivoCierreSucursalObligatorioException();
+        }
+    }
+
+    public void cerrar(MotivoCierreSucursal motivo) {
+        validarPuedeCerrarse(motivo);
+        this.activo = false;
+        this.motivoCierre = motivo;
+    }
+
+    public void reactivar() {
+        if (activo) {
+            throw new SucursalYaActivaException();
+        }
+        if (motivoCierre == MotivoCierreSucursal.CIERRE_DEFINITIVO) {
+            throw new SucursalNoReactivableException();
+        }
+        this.activo = true;
+        this.motivoCierre = null;
+    }
 }

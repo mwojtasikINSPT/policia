@@ -185,8 +185,12 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
 
     // Borra los datos de la sesión y regresa al login.
     private void cerrarSesion() {
+        cerrarSesion(sesionUsuario, "/login");
+    }
+
+    public static void cerrarSesion(SesionUsuario sesionUsuario, String rutaDestino) {
         sesionUsuario.cerrarSesion();
         UI.getCurrent().getSession().getSession().invalidate();
-        UI.getCurrent().getPage().setLocation("/login");
+        UI.getCurrent().getPage().setLocation(rutaDestino);
     }
 }

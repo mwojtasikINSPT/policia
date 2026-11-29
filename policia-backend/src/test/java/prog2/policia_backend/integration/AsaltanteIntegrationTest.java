@@ -11,9 +11,9 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Banda;
-import prog2.policia_backend.models.MotivoBajaPersona;
 import prog2.policia_backend.repositories.AsaltanteRepository;
 import prog2.policia_backend.repositories.BandaRepository;
 

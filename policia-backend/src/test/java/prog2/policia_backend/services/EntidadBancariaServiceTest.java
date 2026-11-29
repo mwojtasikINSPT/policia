@@ -6,8 +6,10 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import prog2.policia_backend.DTOs.EntidadBancariaDTO;
+import prog2.policia_backend.enums.MotivoBajaEntidadBancaria;
 import prog2.policia_backend.exceptions.*;
 import prog2.policia_backend.models.*;
 import prog2.policia_backend.repositories.*;
@@ -34,13 +36,10 @@ class EntidadBancariaServiceTest {
     }
 
     private EntidadBancaria crearEntidad() {
-        EntidadBancaria entidad = new EntidadBancaria();
-
-        entidad.setId(1L);
-        entidad.setCodigo("EBA00001");
-        entidad.setNombre("Banco Nacional");
-        entidad.setDomicilioCentral("Avenida Corrientes 123");
-        entidad.setActivo(true);
+        EntidadBancaria entidad = new EntidadBancaria(
+                "Banco Nacional", "Avenida Corrientes 123");
+        ReflectionTestUtils.setField(entidad, "id", 1L);
+        entidad.asignarCodigo("EBA00001");
 
         return entidad;
     }
@@ -141,7 +140,7 @@ class EntidadBancariaServiceTest {
                         EntidadBancaria entidad = invocation.getArgument(0);
 
                         if (entidad.getId() == null) {
-                            entidad.setId(1L);
+                            ReflectionTestUtils.setField(entidad, "id", 1L);
                         }
 
                         return entidad;
@@ -204,7 +203,7 @@ class EntidadBancariaServiceTest {
     @Test
     void actualizarEntidadInactiva() {
         EntidadBancaria entidad = crearEntidad();
-        entidad.setActivo(false);
+        entidad.darDeBaja(MotivoBajaEntidadBancaria.QUIEBRA);
 
         when(entidadRepository.findByCodigo("EBA00001"))
                 .thenReturn(Optional.of(entidad));
@@ -316,7 +315,7 @@ class EntidadBancariaServiceTest {
     @Test
     void eliminarEntidadYaInactiva() {
         EntidadBancaria entidad = crearEntidad();
-        entidad.setActivo(false);
+        entidad.darDeBaja(MotivoBajaEntidadBancaria.QUIEBRA);
 
         when(entidadRepository.findByCodigo("EBA00001"))
                 .thenReturn(Optional.of(entidad));
@@ -394,8 +393,7 @@ class EntidadBancariaServiceTest {
     @Test
     void reactivarEntidadCorrectamente() {
         EntidadBancaria entidad = crearEntidad();
-        entidad.setActivo(false);
-        entidad.setMotivoBaja(MotivoBajaEntidadBancaria.QUIEBRA);
+        entidad.darDeBaja(MotivoBajaEntidadBancaria.QUIEBRA);
 
         when(entidadRepository.findByCodigo("EBA00001"))
                 .thenReturn(Optional.of(entidad));

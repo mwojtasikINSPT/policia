@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 import prog2.policia_backend.DTOs.CasoJudicialDTO;
 import prog2.policia_backend.DTOs.JuezDTO;
-import prog2.policia_backend.models.MotivoBajaPersona;
+import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.services.CasoJudicialService;
 import prog2.policia_backend.services.JuezService;
 import prog2.policia_backend.validations.OnCreate;

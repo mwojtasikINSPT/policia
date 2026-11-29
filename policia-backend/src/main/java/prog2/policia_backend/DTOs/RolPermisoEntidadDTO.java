@@ -5,8 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import prog2.policia_backend.models.Entidad;
-import prog2.policia_backend.models.Permiso;
+import prog2.policia_backend.enums.Entidad;
+import prog2.policia_backend.enums.Permiso;
 
 @Getter
 @Setter

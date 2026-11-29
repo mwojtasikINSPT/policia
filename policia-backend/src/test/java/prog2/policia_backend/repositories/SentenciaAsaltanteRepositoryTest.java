@@ -64,19 +64,12 @@ class SentenciaAsaltanteRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        EntidadBancaria entidad = new EntidadBancaria();
-        entidad.setCodigo("EB00001");
-        entidad.setNombre("Banco Nacional");
-        entidad.setDomicilioCentral("Buenos Aires");
-        entidad.setActivo(true);
+        EntidadBancaria entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
+        entidad.asignarCodigo("EB00001");
         entidad = entidadBancariaRepository.saveAndFlush(entidad);
 
-        Sucursal sucursal = new Sucursal();
-        sucursal.setCodigo("SUC00001");
-        sucursal.setDomicilio("Corrientes 1234");
-        sucursal.setCantEmpleados(20);
-        sucursal.setEntidadBancaria(entidad);
-        sucursal.setActivo(true);
+        Sucursal sucursal = new Sucursal("Corrientes 1234", 20, entidad);
+        sucursal.asignarCodigo("SUC00001");
         sucursal = sucursalRepository.saveAndFlush(sucursal);
 
         asaltante = new Asaltante();
@@ -96,11 +89,8 @@ class SentenciaAsaltanteRepositoryTest {
         asalto.asignarCodigo("AST00001");
         asalto = asaltoRepository.saveAndFlush(asalto);
 
-        Juez juez = new Juez();
-        juez.setCodigo("JUE00001");
-        juez.setNombre("Carlos Gomez");
-        juez.setJuezDesde(LocalDate.of(2020, 1, 1));
-        juez.setActivo(true);
+        Juez juez = new Juez("Carlos Gomez", LocalDate.of(2020, 1, 1));
+        juez.asignarCodigo("JUE00001");
         juez = juezRepository.saveAndFlush(juez);
 
         caso = new CasoJudicial("CJU00001", asalto, juez);

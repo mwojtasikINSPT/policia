@@ -13,6 +13,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import prog2.policia_backend.enums.MotivoCierreSucursal;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Asalto;
 import prog2.policia_backend.models.EntidadBancaria;
@@ -59,19 +60,12 @@ class AsaltoIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        EntidadBancaria entidad = new EntidadBancaria();
-        entidad.setCodigo("EBA00001");
-        entidad.setNombre("Banco Nacional");
-        entidad.setDomicilioCentral("Buenos Aires");
-        entidad.setActivo(true);
+        EntidadBancaria entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
+        entidad.asignarCodigo("EBA00001");
         entidad = entidadBancariaRepository.saveAndFlush(entidad);
 
-        sucursal = new Sucursal();
-        sucursal.setCodigo("SUC00001");
-        sucursal.setDomicilio("Calle Principal 123");
-        sucursal.setCantEmpleados(10);
-        sucursal.setEntidadBancaria(entidad);
-        sucursal.setActivo(true);
+        sucursal = new Sucursal("Calle Principal 123", 10, entidad);
+        sucursal.asignarCodigo("SUC00001");
         sucursal = sucursalRepository.saveAndFlush(sucursal);
 
         asaltante = new Asaltante();
@@ -324,7 +318,7 @@ class AsaltoIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_ASALTO")
     void impedirAsaltoConSucursalCerrada() throws Exception {
-        sucursal.setActivo(false);
+        sucursal.cerrar(MotivoCierreSucursal.CIERRE_TEMPORAL);
         sucursalRepository.saveAndFlush(sucursal);
 
         String json = """
@@ -363,12 +357,11 @@ class AsaltoIntegrationTest {
     void actualizarSucursalDelAsalto() throws Exception {
         crearAsalto();
 
-        Sucursal nuevaSucursal = new Sucursal();
-        nuevaSucursal.setCodigo("SUC00002");
-        nuevaSucursal.setDomicilio("Calle Secundaria 456");
-        nuevaSucursal.setCantEmpleados(5);
-        nuevaSucursal.setEntidadBancaria(sucursal.getEntidadBancaria());
-        nuevaSucursal.setActivo(true);
+        Sucursal nuevaSucursal = new Sucursal(
+                "Calle Secundaria 456",
+                5,
+                sucursal.getEntidadBancaria());
+        nuevaSucursal.asignarCodigo("SUC00002");
         sucursalRepository.saveAndFlush(nuevaSucursal);
 
         String json = """

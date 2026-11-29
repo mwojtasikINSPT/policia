@@ -5,8 +5,7 @@ import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import prog2.policia_backend.DTOs.UsuarioDTO;
-import prog2.policia_backend.models.MotivoBajaContrato;
-
+import prog2.policia_backend.enums.MotivoBajaContrato;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

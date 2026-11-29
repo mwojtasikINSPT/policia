@@ -10,13 +10,16 @@ import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+
 import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.RolAbogadoInvalidoException;
+import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.exceptions.AbogadoInactivoException;
 
 @Entity

@@ -186,9 +186,7 @@ public class MiPerfilView extends VerticalLayout implements BeforeEnterObserver 
 
             try {
                 usuarioClient.cambiarPasswordPropia(actual, nueva);
-                sesionUsuario.actualizarContrasena(nueva);
-                dialogo.close();
-                NotificacionUtils.mostrarExito("Contraseña modificada correctamente.");
+                MainLayout.cerrarSesion(sesionUsuario, "/login?contrasenaModificada=true");
             } catch (RestClientResponseException excepcion) {
                 mostrarErrorPassword(excepcion);
             } catch (ResourceAccessException excepcion) {

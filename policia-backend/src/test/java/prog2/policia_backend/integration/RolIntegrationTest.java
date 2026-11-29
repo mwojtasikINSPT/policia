@@ -15,8 +15,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import prog2.policia_backend.DTOs.RolDTO;
 import prog2.policia_backend.DTOs.RolPermisoEntidadDTO;
-import prog2.policia_backend.models.Entidad;
-import prog2.policia_backend.models.Permiso;
+import prog2.policia_backend.enums.Entidad;
+import prog2.policia_backend.enums.Permiso;
 import prog2.policia_backend.models.Rol;
 import prog2.policia_backend.models.RolPermisoEntidad;
 import prog2.policia_backend.repositories.RolRepository;
@@ -52,12 +52,8 @@ class RolIntegrationTest {
     void setUp() {
         rolRepository.deleteAll();
 
-        rol = new Rol();
-        rol.setCodigo("ROL00001");
-        rol.setNombre("SUPERVISOR");
-        rol.setPrefijo("SUP");
-        rol.setDescripcion("Rol supervisor");
-        rol.setActivo(true);
+        rol = new Rol("SUPERVISOR", "SUP", "Rol supervisor", false, false);
+        rol.asignarCodigo("ROL00001");
 
         RolPermisoEntidad relacion = new RolPermisoEntidad(rol, Permiso.LECTURA, Entidad.USUARIO);
 
@@ -146,7 +142,7 @@ class RolIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_ROL")
     void reactivarRolCorrectamente() throws Exception {
-        rol.setActivo(false);
+        rol.darDeBaja();
         rolRepository.saveAndFlush(rol);
 
         mockMvc.perform(patch("/api/roles/ROL00001/reactivar"))

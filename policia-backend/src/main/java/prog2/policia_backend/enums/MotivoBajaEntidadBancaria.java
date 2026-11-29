@@ -1,4 +1,4 @@
-package prog2.policia_backend.models;
+package prog2.policia_backend.enums;
 
 public enum MotivoBajaEntidadBancaria {
     CIERRE_DEFINITIVO,

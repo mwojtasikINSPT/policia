@@ -12,17 +12,19 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import lombok.AccessLevel;
-import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
+import prog2.policia_backend.enums.MotivoBajaPersona;
+import prog2.policia_backend.exceptions.MotivoBajaObligatorioException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
+import prog2.policia_backend.exceptions.PersonaInactivaException;
+import prog2.policia_backend.exceptions.PersonaNoReactivableException;
+import prog2.policia_backend.exceptions.PersonaYaActivaException;
+import prog2.policia_backend.exceptions.PersonaYaInactivaException;
+import prog2.policia_backend.utils.ValidadorEdad;
 
 @Entity
 @Getter
-@Setter
-@EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 public class Usuario extends EntidadAuditable {
 
@@ -37,7 +39,6 @@ public class Usuario extends EntidadAuditable {
     private String password;
 
     @ManyToOne
-    @Setter(AccessLevel.NONE)
     @JoinColumn(name = "rol_id", nullable = false, updatable = false)
     private Rol rol;
 
@@ -49,6 +50,29 @@ public class Usuario extends EntidadAuditable {
     @Column(nullable = true)
     private LocalDate fechaNacimiento;
 
+    public Usuario(String nombre, LocalDate fechaNacimiento, Rol rol) {
+        cambiarNombre(nombre);
+        cambiarFechaNacimiento(fechaNacimiento);
+        asignarRolInicial(rol);
+    }
+
+    public void asignarCodigo(String codigo) {
+        this.codigo = codigo;
+    }
+
+    public void cambiarNombre(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public void cambiarFechaNacimiento(LocalDate fechaNacimiento) {
+        ValidadorEdad.validar(fechaNacimiento, 18, 70);
+        this.fechaNacimiento = fechaNacimiento;
+    }
+
+    public void cambiarPassword(String passwordCodificada) {
+        this.password = passwordCodificada;
+    }
+
     public void asignarRolInicial(Rol rol) {
         if (rol == null) {
             throw new OperacionNoPermitidaException("El rol del usuario es obligatorio.");
@@ -57,6 +81,38 @@ public class Usuario extends EntidadAuditable {
             throw new OperacionNoPermitidaException("No se puede cambiar el rol de un usuario existente.");
         }
         this.rol = rol;
+    }
+
+    public void validarActivo() {
+        if (!activo) {
+            throw new PersonaInactivaException();
+        }
+    }
+
+    public void validarPuedeDarseDeBaja(MotivoBajaPersona motivo) {
+        if (!activo) {
+            throw new PersonaYaInactivaException();
+        }
+        if (motivo == null) {
+            throw new MotivoBajaObligatorioException();
+        }
+    }
+
+    public void darDeBaja(MotivoBajaPersona motivo) {
+        validarPuedeDarseDeBaja(motivo);
+        this.activo = false;
+        this.motivoBaja = motivo;
+    }
+
+    public void reactivar() {
+        if (activo) {
+            throw new PersonaYaActivaException();
+        }
+        if (motivoBaja == MotivoBajaPersona.FALLECIMIENTO) {
+            throw new PersonaNoReactivableException();
+        }
+        this.activo = true;
+        this.motivoBaja = null;
     }
 
     public int getEdad() {

@@ -1,7 +1,5 @@
 package prog2.policia_backend.services;
 
-import java.time.LocalDate;
-import java.time.Period;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -12,16 +10,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import prog2.policia_backend.DTOs.JuezDTO;
-import prog2.policia_backend.exceptions.FechaFuturaException;
 import prog2.policia_backend.exceptions.JuezConCasosJudicialesException;
-import prog2.policia_backend.exceptions.MotivoBajaObligatorioException;
 import prog2.policia_backend.exceptions.PersonaInactivaException;
-import prog2.policia_backend.exceptions.PersonaNoReactivableException;
-import prog2.policia_backend.exceptions.PersonaYaActivaException;
-import prog2.policia_backend.exceptions.PersonaYaInactivaException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Juez;
-import prog2.policia_backend.models.MotivoBajaPersona;
 import prog2.policia_backend.repositories.JuezRepository;
 import prog2.policia_backend.repositories.CasoJudicialRepository;
 import prog2.policia_backend.utils.GeneradorCodigo;
@@ -63,8 +55,7 @@ public class JuezService {
 
         juez = juezRepository.save(juez);
 
-        juez.setCodigo(GeneradorCodigo.generar("JUE", juez.getId()));
-        juez.setActivo(true);
+        juez.asignarCodigo(GeneradorCodigo.generar("JUE", juez.getId()));
 
         juez = juezRepository.save(juez);
 
@@ -80,10 +71,12 @@ public class JuezService {
         }
 
         if (dto.getNombre() != null && !dto.getNombre().isBlank()) {
-            juez.setNombre(NormalizadorTexto.normalizarParaGuardar(dto.getNombre()));
+            juez.cambiarNombre(NormalizadorTexto.normalizarParaGuardar(dto.getNombre()));
         }
 
-        validarYAsignarFecha(dto, juez);
+        if (dto.getJuezDesde() != null) {
+            juez.cambiarJuezDesde(dto.getJuezDesde());
+        }
 
         return convertirADTO(juezRepository.save(juez));
     }
@@ -92,20 +85,11 @@ public class JuezService {
 
         Juez juez = obtenerJuez(codigo);
 
-        if (dto.getMotivoBaja() == null) {
-            throw new MotivoBajaObligatorioException();
-        }
-
-        if (!juez.isActivo()) {
-            throw new PersonaYaInactivaException();
-        }
-
         if (casoJudicialRepository.existsByJuez_Id(juez.getId())) {
             throw new JuezConCasosJudicialesException();
         }
 
-        juez.setActivo(false);
-        juez.setMotivoBaja(dto.getMotivoBaja());
+        juez.darDeBaja(dto.getMotivoBaja());
 
         juezRepository.save(juez);
     }
@@ -113,34 +97,19 @@ public class JuezService {
     public JuezDTO reactivar(String codigo) {
 
         Juez juez = obtenerJuez(codigo);
-
-        if (juez.getMotivoBaja() == MotivoBajaPersona.FALLECIMIENTO) {
-            throw new PersonaNoReactivableException();
-        }
-
-        if (juez.isActivo()) {
-            throw new PersonaYaActivaException();
-        }
-
-        juez.setActivo(true);
-        juez.setMotivoBaja(null);
+        juez.reactivar();
         juez = juezRepository.save(juez);
 
         return convertirADTO(juez);
     }
 
-    // toma la fecha juezDesde y calcula automáticamente los años hasta hoy
     private JuezDTO convertirADTO(Juez juez) {
-        int aniosServicio = juez.getJuezDesde() != null
-                ? Period.between(juez.getJuezDesde(), LocalDate.now()).getYears()
-                : 0;
-
         JuezDTO dto = new JuezDTO();
 
         dto.setId(juez.getId());
         dto.setNombre(juez.getNombre());
         dto.setJuezDesde(juez.getJuezDesde());
-        dto.setAniosServicio(aniosServicio);
+        dto.setAniosServicio(juez.calcularAniosServicio());
         dto.setCodigo(juez.getCodigo());
         dto.setActivo(juez.isActivo());
         dto.setMotivoBaja(juez.getMotivoBaja());
@@ -153,12 +122,8 @@ public class JuezService {
     }
 
     private Juez convertirAEntidad(JuezDTO dto) {
-        Juez juez = new Juez();
-
-        juez.setNombre(NormalizadorTexto.normalizarParaGuardar(dto.getNombre()));
-        validarYAsignarFecha(dto, juez);
-
-        return juez;
+        String nombre = NormalizadorTexto.normalizarParaGuardar(dto.getNombre());
+        return new Juez(nombre, dto.getJuezDesde());
     }
 
     // -------Aux--------
@@ -170,14 +135,5 @@ public class JuezService {
         }
 
         return resultado.get();
-    }
-
-    private void validarYAsignarFecha(JuezDTO dto, Juez juez) {
-        if (dto.getJuezDesde() != null) {
-            if (dto.getJuezDesde().isAfter(LocalDate.now())) {
-                throw new FechaFuturaException();
-            }
-            juez.setJuezDesde(dto.getJuezDesde());
-        }
     }
 }

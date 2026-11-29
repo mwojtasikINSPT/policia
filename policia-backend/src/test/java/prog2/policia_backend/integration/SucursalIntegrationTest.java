@@ -12,8 +12,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import prog2.policia_backend.models.EntidadBancaria;
-import prog2.policia_backend.models.MotivoCierreSucursal;
 import prog2.policia_backend.models.Sucursal;
+import prog2.policia_backend.enums.MotivoBajaEntidadBancaria;
+import prog2.policia_backend.enums.MotivoCierreSucursal;
 import prog2.policia_backend.models.ContratoVigilancia;
 import prog2.policia_backend.models.Rol;
 import prog2.policia_backend.models.Usuario;
@@ -64,19 +65,12 @@ class SucursalIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        entidad = new EntidadBancaria();
-        entidad.setCodigo("EB00001");
-        entidad.setNombre("Banco Nacional");
-        entidad.setDomicilioCentral("Buenos Aires");
-        entidad.setActivo(true);
+        entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
+        entidad.asignarCodigo("EB00001");
         entidad = entidadRepository.saveAndFlush(entidad);
 
-        sucursal = new Sucursal();
-        sucursal.setCodigo("SUC00001");
-        sucursal.setDomicilio("Avenida Corrientes 1234");
-        sucursal.setCantEmpleados(20);
-        sucursal.setEntidadBancaria(entidad);
-        sucursal.setActivo(true);
+        sucursal = new Sucursal("Avenida Corrientes 1234", 20, entidad);
+        sucursal.asignarCodigo("SUC00001");
         sucursal = sucursalRepository.saveAndFlush(sucursal);
     }
 
@@ -142,35 +136,25 @@ class SucursalIntegrationTest {
     @Test
     @WithMockUser(username = "VIG00001", authorities = "LECTURA_DATOS_PROPIOS_CONTRATO_VIGILANCIA")
     void lecturaPropiaEnSucursalSoloDevuelveContratosDelUsuario() throws Exception {
-        Rol rol = new Rol();
-        rol.setNombre("VIGILANTE");
-        rol.setPrefijo("VIG");
+        Rol rol = new Rol("VIGILANTE", "VIG", null, false, false);
         rol = rolRepository.saveAndFlush(rol);
 
-        Usuario propio = new Usuario();
-        propio.setCodigo("VIG00001");
-        propio.setNombre("Uno");
-        propio.asignarRolInicial(rol);
+        Usuario propio = new Usuario("Uno", LocalDate.now().minusYears(30), rol);
+        propio.asignarCodigo("VIG00001");
         propio = usuarioRepository.saveAndFlush(propio);
 
-        Usuario otro = new Usuario();
-        otro.setCodigo("VIG00002");
-        otro.setNombre("Dos");
-        otro.asignarRolInicial(rol);
+        Usuario otro = new Usuario("Dos", LocalDate.now().minusYears(30), rol);
+        otro.asignarCodigo("VIG00002");
         otro = usuarioRepository.saveAndFlush(otro);
 
-        ContratoVigilancia contratoPropio = new ContratoVigilancia();
-        contratoPropio.setCodigo("CDV00001");
-        contratoPropio.setFecha(LocalDate.now());
-        contratoPropio.setVigilante(propio);
-        contratoPropio.setSucursal(sucursal);
+        ContratoVigilancia contratoPropio = new ContratoVigilancia(
+                LocalDate.now(), null, propio, sucursal);
+        contratoPropio.asignarCodigo("CDV00001");
         contratoRepository.saveAndFlush(contratoPropio);
 
-        ContratoVigilancia contratoAjeno = new ContratoVigilancia();
-        contratoAjeno.setCodigo("CDV00002");
-        contratoAjeno.setFecha(LocalDate.now());
-        contratoAjeno.setVigilante(otro);
-        contratoAjeno.setSucursal(sucursal);
+        ContratoVigilancia contratoAjeno = new ContratoVigilancia(
+                LocalDate.now(), null, otro, sucursal);
+        contratoAjeno.asignarCodigo("CDV00002");
         contratoRepository.saveAndFlush(contratoAjeno);
 
         mockMvc.perform(get("/api/sucursales/SUC00001/contratos"))
@@ -205,7 +189,7 @@ class SucursalIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_SUCURSAL")
     void impedirSucursalConEntidadInactiva() throws Exception {
-        entidad.setActivo(false);
+        entidad.darDeBaja(MotivoBajaEntidadBancaria.QUIEBRA);
         entidadRepository.saveAndFlush(entidad);
 
         String json = """
@@ -286,8 +270,7 @@ class SucursalIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_SUCURSAL")
     void reactivarSucursalCorrectamente() throws Exception {
-        sucursal.setActivo(false);
-        sucursal.setMotivoCierre(MotivoCierreSucursal.CIERRE_TEMPORAL);
+        sucursal.cerrar(MotivoCierreSucursal.CIERRE_TEMPORAL);
         sucursalRepository.saveAndFlush(sucursal);
 
         mockMvc.perform(patch("/api/sucursales/SUC00001/reactivar"))
@@ -304,8 +287,7 @@ class SucursalIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_SUCURSAL")
     void impedirReactivacionDeCierreDefinitivo() throws Exception {
-        sucursal.setActivo(false);
-        sucursal.setMotivoCierre(MotivoCierreSucursal.CIERRE_DEFINITIVO);
+        sucursal.cerrar(MotivoCierreSucursal.CIERRE_DEFINITIVO);
         sucursalRepository.saveAndFlush(sucursal);
 
         mockMvc.perform(patch("/api/sucursales/SUC00001/reactivar"))

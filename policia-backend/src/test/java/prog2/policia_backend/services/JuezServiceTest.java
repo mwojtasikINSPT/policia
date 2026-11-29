@@ -7,11 +7,12 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import prog2.policia_backend.DTOs.JuezDTO;
+import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.exceptions.*;
 import prog2.policia_backend.models.Juez;
-import prog2.policia_backend.models.MotivoBajaPersona;
 import prog2.policia_backend.repositories.JuezRepository;
 import prog2.policia_backend.repositories.CasoJudicialRepository;
 
@@ -37,13 +38,9 @@ class JuezServiceTest {
     }
 
     private Juez crearJuez() {
-        Juez juez = new Juez();
-
-        juez.setId(1L);
-        juez.setCodigo("JUE00001");
-        juez.setNombre("Juan Perez");
-        juez.setJuezDesde(LocalDate.now().minusYears(10));
-        juez.setActivo(true);
+        Juez juez = new Juez("Juan Perez", LocalDate.now().minusYears(10));
+        juez.asignarCodigo("JUE00001");
+        ReflectionTestUtils.setField(juez, "id", 1L);
 
         return juez;
     }
@@ -137,7 +134,7 @@ class JuezServiceTest {
                         Juez juez = invocation.getArgument(0);
 
                         if (juez.getId() == null) {
-                            juez.setId(1L);
+                            ReflectionTestUtils.setField(juez, "id", 1L);
                         }
 
                         return juez;
@@ -168,7 +165,7 @@ class JuezServiceTest {
                         Juez juez = invocation.getArgument(0);
 
                         if (juez.getId() == null) {
-                            juez.setId(2L);
+                            ReflectionTestUtils.setField(juez, "id", 2L);
                         }
 
                         return juez;
@@ -244,7 +241,7 @@ class JuezServiceTest {
     @Test
     void actualizarRechazaJuezInactivo() {
         Juez juez = crearJuez();
-        juez.setActivo(false);
+        juez.darDeBaja(MotivoBajaPersona.JUBILACION);
 
         when(juezRepository.findByCodigo("JUE00001"))
                 .thenReturn(Optional.of(juez));
@@ -315,7 +312,7 @@ class JuezServiceTest {
     @Test
     void eliminarRechazaJuezInactivo() {
         Juez juez = crearJuez();
-        juez.setActivo(false);
+        juez.darDeBaja(MotivoBajaPersona.JUBILACION);
 
         when(juezRepository.findByCodigo("JUE00001"))
                 .thenReturn(Optional.of(juez));
@@ -374,8 +371,7 @@ class JuezServiceTest {
     @Test
     void reactivarJuezCorrectamente() {
         Juez juez = crearJuez();
-        juez.setActivo(false);
-        juez.setMotivoBaja(MotivoBajaPersona.JUBILACION);
+        juez.darDeBaja(MotivoBajaPersona.JUBILACION);
 
         when(juezRepository.findByCodigo("JUE00001"))
                 .thenReturn(Optional.of(juez));
@@ -394,8 +390,7 @@ class JuezServiceTest {
     @Test
     void reactivarRechazaJuezFallecido() {
         Juez juez = crearJuez();
-        juez.setActivo(false);
-        juez.setMotivoBaja(MotivoBajaPersona.FALLECIMIENTO);
+        juez.darDeBaja(MotivoBajaPersona.FALLECIMIENTO);
 
         when(juezRepository.findByCodigo("JUE00001"))
                 .thenReturn(Optional.of(juez));

@@ -13,8 +13,8 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.models.Juez;
-import prog2.policia_backend.models.MotivoBajaPersona;
 import prog2.policia_backend.repositories.JuezRepository;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -44,11 +44,8 @@ class JuezIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        juez = new Juez();
-        juez.setCodigo("JUE00001");
-        juez.setNombre("Carlos Gomez");
-        juez.setJuezDesde(LocalDate.of(2020, 1, 1));
-        juez.setActivo(true);
+        juez = new Juez("Carlos Gomez", LocalDate.of(2020, 1, 1));
+        juez.asignarCodigo("JUE00001");
 
         juez = juezRepository.saveAndFlush(juez);
     }
@@ -211,8 +208,7 @@ class JuezIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_JUEZ")
     void reactivarJuezCorrectamente() throws Exception {
-        juez.setActivo(false);
-        juez.setMotivoBaja(MotivoBajaPersona.JUBILACION);
+        juez.darDeBaja(MotivoBajaPersona.JUBILACION);
         juezRepository.saveAndFlush(juez);
 
         mockMvc.perform(patch("/api/jueces/JUE00001/reactivar"))
@@ -228,8 +224,7 @@ class JuezIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_JUEZ")
     void impedirReactivacionPorFallecimiento() throws Exception {
-        juez.setActivo(false);
-        juez.setMotivoBaja(MotivoBajaPersona.FALLECIMIENTO);
+        juez.darDeBaja(MotivoBajaPersona.FALLECIMIENTO);
         juezRepository.saveAndFlush(juez);
 
         mockMvc.perform(patch("/api/jueces/JUE00001/reactivar"))

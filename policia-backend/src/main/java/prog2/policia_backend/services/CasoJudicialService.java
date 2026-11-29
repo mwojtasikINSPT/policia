@@ -11,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import prog2.policia_backend.DTOs.CasoJudicialDTO;
 import prog2.policia_backend.DTOs.SentenciaAsaltanteDTO;
+import prog2.policia_backend.enums.EstadoCasoJudicial;
+import prog2.policia_backend.enums.EstadoParticipacionJudicial;
 import prog2.policia_backend.exceptions.AsaltanteNoParticipaEnAsaltoException;
 import prog2.policia_backend.exceptions.CasoJudicialYaExistenteException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
@@ -19,8 +21,6 @@ import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Asalto;
 import prog2.policia_backend.models.CasoJudicial;
-import prog2.policia_backend.models.EstadoCasoJudicial;
-import prog2.policia_backend.models.EstadoParticipacionJudicial;
 import prog2.policia_backend.models.Juez;
 import prog2.policia_backend.models.SentenciaAsaltante;
 import prog2.policia_backend.repositories.AsaltanteRepository;

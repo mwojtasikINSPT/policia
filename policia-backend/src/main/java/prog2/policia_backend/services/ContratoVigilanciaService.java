@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import prog2.policia_backend.DTOs.ContratoVigilanciaDTO;
 import prog2.policia_backend.DTOs.UsuarioDTO;
+import prog2.policia_backend.enums.Entidad;
 import prog2.policia_backend.exceptions.ContratoVigilanciaCumplidoException;
 import prog2.policia_backend.exceptions.ContratoVigilanciaDuplicadoException;
 import prog2.policia_backend.exceptions.FechaPasadaException;
@@ -24,7 +25,6 @@ import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.exceptions.SucursalYaCerradaException;
 import prog2.policia_backend.models.ContratoVigilancia;
-import prog2.policia_backend.models.Entidad;
 import prog2.policia_backend.models.Sucursal;
 import prog2.policia_backend.models.Usuario;
 import prog2.policia_backend.repositories.ContratoVigilanciaRepository;
@@ -71,8 +71,7 @@ public class ContratoVigilanciaService {
         Sucursal sucursal = obtenerSucursalActiva(dto.getSucursalCodigo());
         ContratoVigilancia contrato = convertirAEntidad(dto, vigilante, sucursal);
         contrato = contratoVigilanciaRepository.save(contrato);
-        contrato.setCodigo(GeneradorCodigo.generar("CDV", contrato.getId()));
-        contrato.setActivo(true);
+        contrato.asignarCodigo(GeneradorCodigo.generar("CDV", contrato.getId()));
 
         contrato = contratoVigilanciaRepository.save(contrato);
 
@@ -109,18 +108,18 @@ public class ContratoVigilanciaService {
         }
 
         if (dto.getFecha() != null) {
-            contrato.setFecha(dto.getFecha());
+            contrato.cambiarFecha(dto.getFecha());
         }
 
         if (dto.getConArma() != null) {
-            contrato.setConArma(dto.getConArma());
+            contrato.actualizarConArma(dto.getConArma());
         }
 
-        contrato.setVigilante(vigilante);
+        contrato.cambiarVigilante(vigilante);
 
         if (dto.getSucursalCodigo() != null && !dto.getSucursalCodigo().isBlank()) {
             Sucursal sucursal = obtenerSucursalActiva(dto.getSucursalCodigo());
-            contrato.setSucursal(sucursal);
+            contrato.cambiarSucursal(sucursal);
         }
 
         return convertirADTO(contratoVigilanciaRepository.save(contrato));
@@ -138,8 +137,7 @@ public class ContratoVigilanciaService {
             throw new MotivoBajaObligatorioException();
         }
 
-        contrato.setActivo(false);
-        contrato.setMotivoBaja(dto.getMotivoBaja());
+        contrato.darDeBaja(dto.getMotivoBaja());
 
         contratoVigilanciaRepository.save(contrato);
     }
@@ -195,13 +193,7 @@ public class ContratoVigilanciaService {
 
         validarContratoDuplicado(vigilante, dto.getFecha());
 
-        ContratoVigilancia contrato = new ContratoVigilancia();
-        contrato.setFecha(dto.getFecha());
-        contrato.setConArma(dto.getConArma());
-        contrato.setVigilante(vigilante);
-        contrato.setSucursal(sucursal);
-
-        return contrato;
+        return new ContratoVigilancia(dto.getFecha(), dto.getConArma(), vigilante, sucursal);
     }
 
     // ------Metodos Aux----

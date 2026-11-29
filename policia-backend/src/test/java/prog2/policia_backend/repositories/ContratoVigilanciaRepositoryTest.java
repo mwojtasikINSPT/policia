@@ -11,7 +11,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.test.context.TestPropertySource;
 
 import jakarta.persistence.EntityManager;
-
+import prog2.policia_backend.enums.MotivoBajaContrato;
 import prog2.policia_backend.models.ContratoVigilancia;
 import prog2.policia_backend.models.EntidadBancaria;
 import prog2.policia_backend.models.Rol;
@@ -54,36 +54,22 @@ class ContratoVigilanciaRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        Rol rol = new Rol();
-        rol.setCodigo("ROL00001");
-        rol.setNombre("Vigilante");
-        rol.setPrefijo("VIG");
-        rol.setDescripcion("Personal de vigilancia");
-        rol.setActivo(true);
+        Rol rol = new Rol("Vigilante", "VIG", "Personal de vigilancia", false, false);
+        rol.asignarCodigo("ROL00001");
         rol = rolRepository.saveAndFlush(rol);
 
-        vigilante = new Usuario();
-        vigilante.setCodigo("VIG00001");
-        vigilante.setNombre("Juan Perez");
-        vigilante.setPassword("password123");
-        vigilante.setFechaNacimiento(LocalDate.now().minusYears(30));
-        vigilante.asignarRolInicial(rol);
-        vigilante.setActivo(true);
+        vigilante = new Usuario(
+                "Juan Perez", LocalDate.now().minusYears(30), rol);
+        vigilante.cambiarPassword("password123");
+        vigilante.asignarCodigo("VIG00001");
         vigilante = vigilanteRepository.saveAndFlush(vigilante);
 
-        EntidadBancaria entidad = new EntidadBancaria();
-        entidad.setCodigo("BAN00001");
-        entidad.setNombre("Banco Central");
-        entidad.setDomicilioCentral("Buenos Aires");
-        entidad.setActivo(true);
+        EntidadBancaria entidad = new EntidadBancaria("Banco Central", "Buenos Aires");
+        entidad.asignarCodigo("BAN00001");
         entidad = entidadBancariaRepository.saveAndFlush(entidad);
 
-        sucursal = new Sucursal();
-        sucursal.setCodigo("SUC00001");
-        sucursal.setDomicilio("Calle Principal 123");
-        sucursal.setCantEmpleados(20);
-        sucursal.setEntidadBancaria(entidad);
-        sucursal.setActivo(true);
+        sucursal = new Sucursal("Calle Principal 123", 20, entidad);
+        sucursal.asignarCodigo("SUC00001");
         sucursal = sucursalRepository.saveAndFlush(sucursal);
 
         contrato = crearContrato(
@@ -96,13 +82,11 @@ class ContratoVigilanciaRepositoryTest {
     private ContratoVigilancia crearContrato(
             String codigo, LocalDate fecha, boolean activo) {
 
-        ContratoVigilancia nuevo = new ContratoVigilancia();
-        nuevo.setCodigo(codigo);
-        nuevo.setFecha(fecha);
-        nuevo.setConArma(true);
-        nuevo.setVigilante(vigilante);
-        nuevo.setSucursal(sucursal);
-        nuevo.setActivo(activo);
+        ContratoVigilancia nuevo = new ContratoVigilancia(fecha, true, vigilante, sucursal);
+        nuevo.asignarCodigo(codigo);
+        if (!activo) {
+            nuevo.darDeBaja(MotivoBajaContrato.CANCELACION);
+        }
 
         return contratoRepository.saveAndFlush(nuevo);
     }
@@ -251,7 +235,7 @@ class ContratoVigilanciaRepositoryTest {
 
     @Test
     void actualizarContratoCorrectamente() {
-        contrato.setConArma(false);
+        contrato.actualizarConArma(false);
         contratoRepository.saveAndFlush(contrato);
 
         ContratoVigilancia resultado
@@ -262,7 +246,7 @@ class ContratoVigilanciaRepositoryTest {
 
     @Test
     void desactivarContratoCorrectamente() {
-        contrato.setActivo(false);
+        contrato.darDeBaja(MotivoBajaContrato.CANCELACION);
         contratoRepository.saveAndFlush(contrato);
 
         ContratoVigilancia resultado = contratoRepository.findById(contrato.getId()).get();
@@ -271,7 +255,7 @@ class ContratoVigilanciaRepositoryTest {
 
     @Test
     void desactivarContratosVencidos() {
-        contrato.setFecha(LocalDate.of(2026, 10, 1));
+        contrato.cambiarFecha(LocalDate.of(2026, 10, 1));
         contratoRepository.saveAndFlush(contrato);
 
         int modificados
@@ -306,7 +290,7 @@ class ContratoVigilanciaRepositoryTest {
 
     @Test
     void noDesactivarContratosDelDiaActual() {
-        contrato.setFecha(LocalDate.of(2026, 10, 31));
+        contrato.cambiarFecha(LocalDate.of(2026, 10, 31));
         contratoRepository.saveAndFlush(contrato);
 
         int modificados
@@ -325,7 +309,7 @@ class ContratoVigilanciaRepositoryTest {
 
     @Test
     void noContarContratosInactivosComoDisponibles() {
-        contrato.setActivo(false);
+        contrato.darDeBaja(MotivoBajaContrato.CANCELACION);
         contratoRepository.saveAndFlush(contrato);
 
         boolean existe

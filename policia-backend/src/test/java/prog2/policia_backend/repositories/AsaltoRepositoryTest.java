@@ -52,19 +52,12 @@ class AsaltoRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        EntidadBancaria entidad = new EntidadBancaria();
-        entidad.setCodigo("EB00001");
-        entidad.setNombre("Banco Nacional");
-        entidad.setDomicilioCentral("Buenos Aires");
-        entidad.setActivo(true);
+        EntidadBancaria entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
+        entidad.asignarCodigo("EB00001");
         entidad = entidadBancariaRepository.saveAndFlush(entidad);
 
-        sucursal = new Sucursal();
-        sucursal.setCodigo("SUC00001");
-        sucursal.setDomicilio("Avenida Corrientes 1234");
-        sucursal.setCantEmpleados(20);
-        sucursal.setEntidadBancaria(entidad);
-        sucursal.setActivo(true);
+        sucursal = new Sucursal("Avenida Corrientes 1234", 20, entidad);
+        sucursal.asignarCodigo("SUC00001");
         sucursal = sucursalRepository.saveAndFlush(sucursal);
 
         asaltante = new Asaltante();
@@ -182,12 +175,11 @@ class AsaltoRepositoryTest {
 
     @Test
     void cambiarSucursalCorrectamente() {
-        Sucursal nuevaSucursal = new Sucursal();
-        nuevaSucursal.setCodigo("SUC00002");
-        nuevaSucursal.setDomicilio("Avenida Santa Fe 2000");
-        nuevaSucursal.setCantEmpleados(15);
-        nuevaSucursal.setEntidadBancaria(sucursal.getEntidadBancaria());
-        nuevaSucursal.setActivo(true);
+        Sucursal nuevaSucursal = new Sucursal(
+                "Avenida Santa Fe 2000",
+                15,
+                sucursal.getEntidadBancaria());
+        nuevaSucursal.asignarCodigo("SUC00002");
         nuevaSucursal = sucursalRepository.saveAndFlush(nuevaSucursal);
 
         Long nuevaSucursalId = nuevaSucursal.getId();

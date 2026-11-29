@@ -12,6 +12,7 @@ import org.springframework.test.context.TestPropertySource;
 
 import prog2.policia_backend.models.EntidadBancaria;
 import prog2.policia_backend.models.Sucursal;
+import prog2.policia_backend.enums.MotivoCierreSucursal;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -36,19 +37,12 @@ class SucursalRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        entidad = new EntidadBancaria();
-        entidad.setCodigo("EB00001");
-        entidad.setNombre("Banco Nacional");
-        entidad.setDomicilioCentral("Buenos Aires");
-        entidad.setActivo(true);
+        entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
+        entidad.asignarCodigo("EB00001");
         entidad = entidadBancariaRepository.saveAndFlush(entidad);
 
-        sucursal = new Sucursal();
-        sucursal.setCodigo("SUC00001");
-        sucursal.setDomicilio("Avenida Corrientes 1234");
-        sucursal.setCantEmpleados(20);
-        sucursal.setEntidadBancaria(entidad);
-        sucursal.setActivo(true);
+        sucursal = new Sucursal("Avenida Corrientes 1234", 20, entidad);
+        sucursal.asignarCodigo("SUC00001");
         sucursal = sucursalRepository.saveAndFlush(sucursal);
     }
 
@@ -109,7 +103,7 @@ class SucursalRepositoryTest {
 
     @Test
     void verificarEntidadSinSucursalActiva() {
-        sucursal.setActivo(false);
+        sucursal.cerrar(MotivoCierreSucursal.CIERRE_TEMPORAL);
         sucursalRepository.saveAndFlush(sucursal);
 
         assertFalse(sucursalRepository
@@ -135,8 +129,8 @@ class SucursalRepositoryTest {
 
     @Test
     void actualizarSucursalCorrectamente() {
-        sucursal.setDomicilio("Avenida Santa Fe 2000");
-        sucursal.setCantEmpleados(30);
+        sucursal.cambiarDomicilio("Avenida Santa Fe 2000");
+        sucursal.actualizarCantidadEmpleados(30);
 
         sucursalRepository.saveAndFlush(sucursal);
 
@@ -149,7 +143,7 @@ class SucursalRepositoryTest {
 
     @Test
     void desactivarSucursalCorrectamente() {
-        sucursal.setActivo(false);
+        sucursal.cerrar(MotivoCierreSucursal.CIERRE_TEMPORAL);
         sucursalRepository.saveAndFlush(sucursal);
 
         List<Sucursal> resultado =

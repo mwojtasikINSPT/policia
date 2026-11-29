@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.test.context.TestPropertySource;
 
+import prog2.policia_backend.enums.MotivoBajaEntidadBancaria;
 import prog2.policia_backend.models.EntidadBancaria;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -30,11 +31,8 @@ class EntidadBancariaRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        entidad = new EntidadBancaria();
-        entidad.setCodigo("EB00001");
-        entidad.setNombre("Banco Nacional");
-        entidad.setDomicilioCentral("Buenos Aires");
-        entidad.setActivo(true);
+        entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
+        entidad.asignarCodigo("EB00001");
 
         entidad = entidadBancariaRepository.saveAndFlush(entidad);
     }
@@ -100,7 +98,7 @@ class EntidadBancariaRepositoryTest {
 
     @Test
     void actualizarNombreCorrectamente() {
-        entidad.setNombre("Banco Federal");
+        entidad.cambiarNombre("Banco Federal");
         entidadBancariaRepository.saveAndFlush(entidad);
 
         EntidadBancaria resultado
@@ -111,7 +109,7 @@ class EntidadBancariaRepositoryTest {
 
     @Test
     void actualizarDomicilioCorrectamente() {
-        entidad.setDomicilioCentral("Cordoba");
+        entidad.cambiarDomicilioCentral("Cordoba");
         entidadBancariaRepository.saveAndFlush(entidad);
 
         EntidadBancaria resultado
@@ -122,7 +120,7 @@ class EntidadBancariaRepositoryTest {
 
     @Test
     void desactivarEntidadCorrectamente() {
-        entidad.setActivo(false);
+        entidad.darDeBaja(MotivoBajaEntidadBancaria.QUIEBRA);
         entidadBancariaRepository.saveAndFlush(entidad);
 
         List<EntidadBancaria> resultado
@@ -134,10 +132,10 @@ class EntidadBancariaRepositoryTest {
 
     @Test
     void reactivarEntidadCorrectamente() {
-        entidad.setActivo(false);
+        entidad.darDeBaja(MotivoBajaEntidadBancaria.QUIEBRA);
         entidadBancariaRepository.saveAndFlush(entidad);
 
-        entidad.setActivo(true);
+        entidad.reactivar();
         entidadBancariaRepository.saveAndFlush(entidad);
 
         EntidadBancaria resultado
@@ -187,11 +185,8 @@ class EntidadBancariaRepositoryTest {
 
     @Test
     void detectarNombreDuplicadoExcluyendoEntidadActual() {
-        EntidadBancaria otra = new EntidadBancaria();
-        otra.setCodigo("EB00002");
-        otra.setNombre("Banco Provincial");
-        otra.setDomicilioCentral("Cordoba");
-        otra.setActivo(true);
+        EntidadBancaria otra = new EntidadBancaria("Banco Provincial", "Cordoba");
+        otra.asignarCodigo("EB00002");
 
         otra = entidadBancariaRepository.saveAndFlush(otra);
 

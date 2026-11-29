@@ -9,13 +9,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import prog2.policia_backend.DTOs.RolDTO;
+import prog2.policia_backend.enums.Entidad;
 import prog2.policia_backend.services.RolService;
 
 import java.util.List;
 
 import jakarta.validation.groups.Default;
-
-import prog2.policia_backend.models.Entidad;
 import prog2.policia_backend.validations.OnCreate;
 
 @RestController

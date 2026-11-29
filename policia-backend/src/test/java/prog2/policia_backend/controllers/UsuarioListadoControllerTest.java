@@ -13,8 +13,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import prog2.policia_backend.configs.SecurityConfig;
-import prog2.policia_backend.models.Entidad;
-import prog2.policia_backend.models.Permiso;
+import prog2.policia_backend.enums.Entidad;
+import prog2.policia_backend.enums.Permiso;
 import prog2.policia_backend.models.RolPermisoEntidad;
 import prog2.policia_backend.models.Rol;
 import prog2.policia_backend.security.UsuarioDetails;

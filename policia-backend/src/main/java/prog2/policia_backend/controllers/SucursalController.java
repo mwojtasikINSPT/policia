@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import prog2.policia_backend.DTOs.AsaltoDTO;
 import prog2.policia_backend.DTOs.ContratoVigilanciaDTO;
 import prog2.policia_backend.DTOs.SucursalDTO;
-import prog2.policia_backend.models.MotivoCierreSucursal;
+import prog2.policia_backend.enums.MotivoCierreSucursal;
 import prog2.policia_backend.services.AsaltoService;
 import prog2.policia_backend.services.SucursalService;
 import prog2.policia_backend.services.ContratoVigilanciaService;

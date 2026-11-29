@@ -11,9 +11,13 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
+import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
+
 import org.hibernate.annotations.Immutable;
 
 /** Registro historico: la reasignacion del defendido no cambia el autor. */
@@ -45,11 +49,28 @@ public class PruebaDefensa extends EntidadAuditable {
     @JoinColumn(name = "caso_judicial_id", nullable = false, updatable = false)
     private CasoJudicial casoJudicial;
 
-    public PruebaDefensa(String descripcion, Usuario abogado, Asaltante asaltante, CasoJudicial casoJudicial) {
-        this.descripcion = descripcion;
-        this.fechaPresentacion = LocalDateTime.now();
-        this.abogado = abogado;
-        this.asaltante = asaltante;
-        this.casoJudicial = casoJudicial;
+    public PruebaDefensa(String descripcion, Usuario abogado,
+        Asaltante asaltante, CasoJudicial casoJudicial) {
+
+    if (descripcion == null || descripcion.isBlank()) {
+        throw new OperacionNoPermitidaException(
+                "La descripción es obligatoria.");
     }
+
+    if (descripcion.length() > 4000) {
+        throw new OperacionNoPermitidaException(
+                "La descripción no puede superar los 4000 caracteres.");
+    }
+
+    if (abogado == null || asaltante == null || casoJudicial == null) {
+        throw new OperacionNoPermitidaException(
+                "El abogado, el asaltante y el caso judicial son obligatorios.");
+    }
+
+    this.descripcion = descripcion;
+    this.fechaPresentacion = LocalDateTime.now();
+    this.abogado = abogado;
+    this.asaltante = asaltante;
+    this.casoJudicial = casoJudicial;
+}
 }

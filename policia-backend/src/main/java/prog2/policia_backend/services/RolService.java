@@ -17,8 +17,6 @@ import prog2.policia_backend.DTOs.RolPermisoEntidadDTO;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.exceptions.RolExistenteException;
-import prog2.policia_backend.exceptions.RolYaActivoException;
-import prog2.policia_backend.exceptions.RolYaInactivoException;
 import prog2.policia_backend.models.Rol;
 import prog2.policia_backend.models.RolPermisoEntidad;
 import prog2.policia_backend.repositories.RolRepository;
@@ -68,14 +66,13 @@ public class RolService {
         }
 
         Rol rol = convertirAEntidad(dto);
-        rol.setActivo(true);
 
         if (rol.getCodigo() == null || rol.getCodigo().isBlank()) {
-            rol.setCodigo("ROL_TEMP_" + System.currentTimeMillis());
+            rol.asignarCodigo("ROL_TEMP_" + System.currentTimeMillis());
         }
 
         rol = rolRepository.save(rol);
-        rol.setCodigo(GeneradorCodigo.generar("ROL", rol.getId()));
+        rol.asignarCodigo(GeneradorCodigo.generar("ROL", rol.getId()));
         rol = rolRepository.save(rol);
 
         return convertirADTO(rol);
@@ -97,27 +94,27 @@ public class RolService {
                 if (rolRepository.existsByNombre(nombreNormalizado)) {
                     throw new RolExistenteException();
                 }
-                rol.setNombre(nombreNormalizado);
+                rol.cambiarNombre(nombreNormalizado);
             }
         }
 
         if (dto.getDescripcion() != null) {
-            rol.setDescripcion(NormalizadorTexto.normalizarParaGuardar(dto.getDescripcion()));
-        }
-
-        if (dto.getPrefijo() != null) {
-            rol.setPrefijo(NormalizadorTexto.normalizarConstante(dto.getPrefijo()));
+            rol.cambiarDescripcion(NormalizadorTexto.normalizarParaGuardar(dto.getDescripcion()));
         }
 
         if (dto.getPermisosPorEntidad() != null) {
             asignarPermisos(rol, dto.getPermisosPorEntidad());
         }
 
+        if (dto.getPrefijo() != null) {
+            rol.cambiarPrefijo(NormalizadorTexto.normalizarConstante(dto.getPrefijo()));
+        }
+
         if (dto.getHabilitadoParaDefensa() != null) {
-            rol.setHabilitadoParaDefensa(dto.getHabilitadoParaDefensa());
+            rol.actualizarHabilitacionDefensa(dto.getHabilitadoParaDefensa());
         }
         if (dto.getHabilitadoParaVigilancia() != null) {
-            rol.setHabilitadoParaVigilancia(dto.getHabilitadoParaVigilancia());
+            rol.actualizarHabilitacionVigilancia(dto.getHabilitadoParaVigilancia());
         }
 
         return convertirADTO(rolRepository.save(rol));
@@ -126,26 +123,20 @@ public class RolService {
     public RolDTO eliminar(String codigo) {
         Rol rol = obtenerRol(codigo);
 
-        if (!rol.getActivo()) {
-            throw new RolYaInactivoException();
-        }
+        rol.validarPuedeDarseDeBaja();
 
         if (usuarioRepository.existsByRol_IdAndActivoTrue(rol.getId())) {
             throw new OperacionNoPermitidaException("No se puede dar de baja un rol con usuarios activos asignados");
         }
 
-        rol.setActivo(false);
+        rol.darDeBaja();
         return convertirADTO(rolRepository.save(rol));
     }
 
     public RolDTO reactivar(String codigo) {
         Rol rol = obtenerRol(codigo);
 
-        if (rol.getActivo()) {
-            throw new RolYaActivoException();
-        }
-
-        rol.setActivo(true);
+        rol.reactivar();
 
         return convertirADTO(rolRepository.save(rol));
     }
@@ -182,14 +173,19 @@ public class RolService {
     }
 
     private Rol convertirAEntidad(RolDTO dto) {
-        Rol rol = new Rol();
+        String nombre = NormalizadorTexto.normalizarConstante(dto.getNombre());
+        String prefijo = NormalizadorTexto.normalizarConstante(dto.getPrefijo());
+        String descripcion = NormalizadorTexto.normalizarParaGuardar(dto.getDescripcion());
+        boolean habilitadoParaDefensa = Boolean.TRUE.equals(dto.getHabilitadoParaDefensa());
+        boolean habilitadoParaVigilancia = Boolean.TRUE.equals(dto.getHabilitadoParaVigilancia());
+        Rol rol = new Rol(
+                nombre,
+                prefijo,
+                descripcion,
+                habilitadoParaDefensa,
+                habilitadoParaVigilancia);
 
-        rol.setPrefijo(NormalizadorTexto.normalizarConstante(dto.getPrefijo()));
-        rol.setCodigo(NormalizadorTexto.normalizarConstante(dto.getCodigo()));
-        rol.setNombre(NormalizadorTexto.normalizarConstante(dto.getNombre()));
-        rol.setDescripcion(NormalizadorTexto.normalizarParaGuardar(dto.getDescripcion()));
-        rol.setHabilitadoParaDefensa(Boolean.TRUE.equals(dto.getHabilitadoParaDefensa()));
-        rol.setHabilitadoParaVigilancia(Boolean.TRUE.equals(dto.getHabilitadoParaVigilancia()));
+        rol.asignarCodigo(NormalizadorTexto.normalizarConstante(dto.getCodigo()));
 
         asignarPermisos(rol, dto.getPermisosPorEntidad());
 
@@ -230,15 +226,18 @@ public class RolService {
     }
 
     private void asignarPermisos(Rol rol, Set<RolPermisoEntidadDTO> permisosDTO) {
-        if (permisosDTO == null || permisosDTO.isEmpty()) {
-            throw new OperacionNoPermitidaException("El rol debe tener al menos un permiso");
+        if (permisosDTO == null) {
+            rol.actualizarPermisos(null);
+            return;
         }
+
         List<RolPermisoEntidad> permisos = new ArrayList<>();
         for (RolPermisoEntidadDTO dto : permisosDTO) {
             if (dto == null) {
-                throw new OperacionNoPermitidaException("El permiso y la entidad son obligatorios");
+                permisos.add(null);
+            } else {
+                permisos.add(new RolPermisoEntidad(rol, dto.getPermiso(), dto.getEntidad()));
             }
-            permisos.add(new RolPermisoEntidad(rol, dto.getPermiso(), dto.getEntidad()));
         }
         rol.actualizarPermisos(permisos);
     }

@@ -9,14 +9,22 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import prog2.policia_backend.DTOs.ContratoVigilanciaDTO;
+import prog2.policia_backend.enums.Entidad;
+import prog2.policia_backend.enums.MotivoBajaContrato;
+import prog2.policia_backend.enums.MotivoBajaPersona;
+import prog2.policia_backend.enums.MotivoCierreSucursal;
 import prog2.policia_backend.exceptions.*;
 import prog2.policia_backend.models.*;
 import prog2.policia_backend.repositories.*;
 import prog2.policia_backend.security.AutorizadorPermisos;
 
 import org.springframework.security.core.Authentication;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class ContratoVigilanciaServiceTest {
@@ -42,29 +50,21 @@ class ContratoVigilanciaServiceTest {
     }
 
     private Usuario crearVigilante() {
-        Usuario vigilante = new Usuario();
-        vigilante.setId(1L);
-        vigilante.setCodigo("VIG00001");
-        vigilante.setNombre("Juan Perez");
-        vigilante.setFechaNacimiento(LocalDate.now().minusYears(30));
-        vigilante.setActivo(true);
-
-        Rol rol = new Rol();
-        rol.setNombre("VIGILANTE");
-        rol.setPrefijo("VIG");
-        rol.setActivo(true);
-        rol.setHabilitadoParaVigilancia(true);
-        vigilante.asignarRolInicial(rol);
+        Rol rol = new Rol("VIGILANTE", "VIG", null, false, true);
+        Usuario vigilante = new Usuario(
+                "Juan Perez", LocalDate.now().minusYears(30), rol);
+        vigilante.cambiarPassword("encoded");
+        ReflectionTestUtils.setField(vigilante, "id", 1L);
+        vigilante.asignarCodigo("VIG00001");
 
         return vigilante;
     }
 
     private Sucursal crearSucursal() {
-        Sucursal sucursal = new Sucursal();
-        sucursal.setId(1L);
-        sucursal.setCodigo("SUC00001");
-        sucursal.setDomicilio("Av. Siempre Viva 123");
-        sucursal.setActivo(true);
+        EntidadBancaria entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
+        Sucursal sucursal = new Sucursal("Av. Siempre Viva 123", 10, entidad);
+        ReflectionTestUtils.setField(sucursal, "id", 1L);
+        sucursal.asignarCodigo("SUC00001");
 
         return sucursal;
     }
@@ -74,15 +74,13 @@ class ContratoVigilanciaServiceTest {
             LocalDate fecha,
             boolean activo) {
 
-        ContratoVigilancia contrato = new ContratoVigilancia();
-
-        contrato.setId(1L);
-        contrato.setCodigo(codigo);
-        contrato.setFecha(fecha);
-        contrato.setConArma(true);
-        contrato.setVigilante(crearVigilante());
-        contrato.setSucursal(crearSucursal());
-        contrato.setActivo(activo);
+        ContratoVigilancia contrato = new ContratoVigilancia(
+                fecha, true, crearVigilante(), crearSucursal());
+        ReflectionTestUtils.setField(contrato, "id", 1L);
+        contrato.asignarCodigo(codigo);
+        if (!activo) {
+            contrato.darDeBaja(MotivoBajaContrato.CANCELACION);
+        }
 
         return contrato;
     }
@@ -109,7 +107,7 @@ class ContratoVigilanciaServiceTest {
                                 = invocation.getArgument(0);
 
                         if (contrato.getId() == null) {
-                            contrato.setId(1L);
+                            ReflectionTestUtils.setField(contrato, "id", 1L);
                         }
 
                         return contrato;
@@ -222,7 +220,7 @@ class ContratoVigilanciaServiceTest {
     @Test
     void guardarRechazaVigilanteInactivo() {
         Usuario vigilante = crearVigilante();
-        vigilante.setActivo(false);
+        vigilante.darDeBaja(MotivoBajaPersona.RENUNCIA);
 
         when(usuarioRepository.findByCodigo("VIG00001"))
                 .thenReturn(Optional.of(vigilante));
@@ -258,7 +256,7 @@ class ContratoVigilanciaServiceTest {
     @Test
     void guardarRechazaSucursalCerrada() {
         Sucursal sucursal = crearSucursal();
-        sucursal.setActivo(false);
+        sucursal.cerrar(MotivoCierreSucursal.CIERRE_TEMPORAL);
 
         when(usuarioRepository.findByCodigo("VIG00001"))
                 .thenReturn(Optional.of(crearVigilante()));
@@ -404,8 +402,8 @@ class ContratoVigilanciaServiceTest {
         );
 
         Usuario nuevoUsuario = crearVigilante();
-        nuevoUsuario.setId(2L);
-        nuevoUsuario.setCodigo("VIG00002");
+        ReflectionTestUtils.setField(nuevoUsuario, "id", 2L);
+        nuevoUsuario.asignarCodigo("VIG00002");
 
         when(usuarioRepository.findByCodigo("VIG00001")).thenReturn(Optional.of(contrato.getVigilante()));
 
@@ -438,8 +436,8 @@ class ContratoVigilanciaServiceTest {
         );
 
         Sucursal nuevaSucursal = crearSucursal();
-        nuevaSucursal.setId(2L);
-        nuevaSucursal.setCodigo("SUC00002");
+        ReflectionTestUtils.setField(nuevaSucursal, "id", 2L);
+        nuevaSucursal.asignarCodigo("SUC00002");
 
         when(usuarioRepository.findByCodigo("VIG00001")).thenReturn(Optional.of(contrato.getVigilante()));
 

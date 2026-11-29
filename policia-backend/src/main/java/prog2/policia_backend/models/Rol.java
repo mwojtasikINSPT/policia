@@ -9,16 +9,17 @@ import java.util.Set;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
-import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 import prog2.policia_backend.validations.OnCreate;
+import prog2.policia_backend.enums.Entidad;
+import prog2.policia_backend.enums.Permiso;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
+import prog2.policia_backend.exceptions.RolYaActivoException;
+import prog2.policia_backend.exceptions.RolYaInactivoException;
 
 @Entity
 @Getter
-@Setter
 @NoArgsConstructor
 public class Rol extends EntidadAuditable {
 
@@ -48,12 +49,71 @@ public class Rol extends EntidadAuditable {
     private boolean habilitadoParaVigilancia;
 
     @OneToMany(mappedBy = "rol")
-    @Setter(AccessLevel.NONE)
     private List<Usuario> usuarios = new ArrayList<>();
 
     @OneToMany(mappedBy = "rol", cascade = CascadeType.ALL, orphanRemoval = true)
-    @Setter(AccessLevel.NONE)
     private Set<RolPermisoEntidad> permisosPorEntidad = new HashSet<>();
+
+    public Rol(
+            String nombre,
+            String prefijo,
+            String descripcion,
+            boolean habilitadoParaDefensa,
+            boolean habilitadoParaVigilancia) {
+        cambiarNombre(nombre);
+        cambiarPrefijo(prefijo);
+        cambiarDescripcion(descripcion);
+        actualizarHabilitacionDefensa(habilitadoParaDefensa);
+        actualizarHabilitacionVigilancia(habilitadoParaVigilancia);
+    }
+
+    public void asignarCodigo(String codigo) {
+        this.codigo = codigo;
+    }
+
+    public void cambiarNombre(String nombre) {
+        if (nombre == null || nombre.isBlank()) {
+            throw new OperacionNoPermitidaException("El nombre del rol es obligatorio");
+        }
+        this.nombre = nombre;
+    }
+
+    public void cambiarPrefijo(String prefijo) {
+        if (prefijo == null || prefijo.isBlank()) {
+            throw new OperacionNoPermitidaException("El prefijo del rol es obligatorio");
+        }
+        this.prefijo = prefijo;
+    }
+
+    public void cambiarDescripcion(String descripcion) {
+        this.descripcion = descripcion;
+    }
+
+    public void actualizarHabilitacionDefensa(boolean habilitado) {
+        this.habilitadoParaDefensa = habilitado;
+    }
+
+    public void actualizarHabilitacionVigilancia(boolean habilitado) {
+        this.habilitadoParaVigilancia = habilitado;
+    }
+
+    public void validarPuedeDarseDeBaja() {
+        if (!activo) {
+            throw new RolYaInactivoException();
+        }
+    }
+
+    public void darDeBaja() {
+        validarPuedeDarseDeBaja();
+        this.activo = false;
+    }
+
+    public void reactivar() {
+        if (activo) {
+            throw new RolYaActivoException();
+        }
+        this.activo = true;
+    }
 
     public List<Usuario> getUsuarios() {
         return Collections.unmodifiableList(usuarios);

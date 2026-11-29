@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Collections;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import prog2.policia_backend.enums.EstadoCasoJudicial;
 
 //Relaciona Asalto, Asaltante y Juez con cada caso judicial: Asalto 1 - 1 CasoJudicial N - 1 Juez
 @Entity

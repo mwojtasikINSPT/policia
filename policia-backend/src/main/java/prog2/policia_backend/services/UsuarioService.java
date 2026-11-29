@@ -17,23 +17,16 @@ import prog2.policia_backend.DTOs.CambioPasswordDTO;
 import prog2.policia_backend.DTOs.RestablecerPasswordDTO;
 import prog2.policia_backend.repositories.UsuarioRepository;
 import prog2.policia_backend.DTOs.UsuarioDTO;
-import prog2.policia_backend.exceptions.MotivoBajaObligatorioException;
+import prog2.policia_backend.enums.Entidad;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.PersonaInactivaException;
-import prog2.policia_backend.exceptions.PersonaNoReactivableException;
-import prog2.policia_backend.exceptions.PersonaYaActivaException;
-import prog2.policia_backend.exceptions.PersonaYaInactivaException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
-import prog2.policia_backend.models.MotivoBajaPersona;
 import prog2.policia_backend.models.Rol;
 import prog2.policia_backend.models.Usuario;
-import prog2.policia_backend.models.Entidad;
 import prog2.policia_backend.security.AutorizadorPermisos;
 import prog2.policia_backend.DTOs.ResultadoBajaUsuarioDTO;
 import prog2.policia_backend.repositories.RolRepository;
 import prog2.policia_backend.utils.GeneradorCodigo;
 import prog2.policia_backend.utils.NormalizadorTexto;
-import prog2.policia_backend.utils.ValidadorEdad;
 
 @Service
 @RequiredArgsConstructor
@@ -104,18 +97,15 @@ public class UsuarioService {
         String nombreRol = NormalizadorTexto.normalizarConstante(dto.getRol());
         Rol rol = obtenerRol(nombreRol);
 
-        ValidadorEdad.validar(dto.getFechaNacimiento(), 18, 70);
-
-        Usuario usuario = new Usuario();
-        usuario.setNombre(NormalizadorTexto.normalizarParaGuardar(dto.getNombre()));
-        usuario.setFechaNacimiento(dto.getFechaNacimiento());
-        usuario.setPassword(passwordEncoder.encode(dto.getPassword()));
-        usuario.asignarRolInicial(rol);
-        usuario.setActivo(true);
+        Usuario usuario = new Usuario(
+                NormalizadorTexto.normalizarParaGuardar(dto.getNombre()),
+                dto.getFechaNacimiento(),
+                rol);
+        usuario.cambiarPassword(passwordEncoder.encode(dto.getPassword()));
 
         usuario = usuarioRepository.save(usuario);
 
-        usuario.setCodigo(generarCodigoDisponible(rol.getPrefijo()));
+        usuario.asignarCodigo(generarCodigoDisponible(rol.getPrefijo()));
 
         usuario = usuarioRepository.save(usuario);
 
@@ -126,9 +116,7 @@ public class UsuarioService {
     public UsuarioDTO actualizar(String codigo, UsuarioDTO dto) {
         Usuario usuario = obtenerUsuarioBloqueado(codigo);
 
-        if (!usuario.isActivo()) {
-            throw new PersonaInactivaException();
-        }
+        usuario.validarActivo();
 
         if (dto.getRol() != null) {
             String nombreRol = NormalizadorTexto.normalizarConstante(dto.getRol());
@@ -139,16 +127,15 @@ public class UsuarioService {
         }
 
         if (dto.getNombre() != null && !dto.getNombre().isBlank()) {
-            usuario.setNombre(NormalizadorTexto.normalizarParaGuardar(dto.getNombre()));
+            usuario.cambiarNombre(NormalizadorTexto.normalizarParaGuardar(dto.getNombre()));
         }
 
         if (dto.getFechaNacimiento() != null) {
-            ValidadorEdad.validar(dto.getFechaNacimiento(), 18, 70);
-            usuario.setFechaNacimiento(dto.getFechaNacimiento());
+            usuario.cambiarFechaNacimiento(dto.getFechaNacimiento());
         }
 
         if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
-            usuario.setPassword(passwordEncoder.encode(dto.getPassword()));
+            usuario.cambiarPassword(passwordEncoder.encode(dto.getPassword()));
         }
 
         return convertirADTO(usuarioRepository.save(usuario));
@@ -164,17 +151,10 @@ public class UsuarioService {
             throw new OperacionNoPermitidaException("Un usuario no puede darse de baja a sí mismo");
         }
 
-        if (!usuario.isActivo()) {
-            throw new PersonaYaInactivaException();
-        }
-
-        if (dto.getMotivoBaja() == null) {
-            throw new MotivoBajaObligatorioException();
-        }
+        usuario.validarPuedeDarseDeBaja(dto.getMotivoBaja());
 
         int desvinculados = prepararBajaUsuario(usuario);
-        usuario.setMotivoBaja(dto.getMotivoBaja());
-        usuario.setActivo(false);
+        usuario.darDeBaja(dto.getMotivoBaja());
 
         usuarioRepository.save(usuario);
         boolean teniaDefendidos = desvinculados > 0;
@@ -204,16 +184,7 @@ public class UsuarioService {
     public UsuarioDTO reactivar(String codigo) {
         Usuario usuario = obtenerUsuario(codigo);
 
-        if (usuario.isActivo()) {
-            throw new PersonaYaActivaException();
-        }
-
-        if (usuario.getMotivoBaja() == MotivoBajaPersona.FALLECIMIENTO) {
-            throw new PersonaNoReactivableException();
-        }
-
-        usuario.setActivo(true);
-        usuario.setMotivoBaja(null);
+        usuario.reactivar();
 
         return convertirADTO(usuarioRepository.save(usuario));
     }
@@ -294,11 +265,9 @@ public class UsuarioService {
             throw new OperacionNoPermitidaException("La contraseña actual es incorrecta");
         }
 
-        if (!usuario.isActivo()) {
-            throw new PersonaInactivaException();
-        }
+        usuario.validarActivo();
 
-        usuario.setPassword(passwordEncoder.encode(dto.getPasswordNueva()));
+        usuario.cambiarPassword(passwordEncoder.encode(dto.getPasswordNueva()));
 
         usuarioRepository.save(usuario);
     }
@@ -307,11 +276,9 @@ public class UsuarioService {
     public void restablecerPassword(String codigo, RestablecerPasswordDTO dto) {
         Usuario usuario = obtenerUsuario(codigo);
 
-        if (!usuario.isActivo()) {
-            throw new PersonaInactivaException();
-        }
+        usuario.validarActivo();
 
-        usuario.setPassword(passwordEncoder.encode(dto.getPasswordNueva()));
+        usuario.cambiarPassword(passwordEncoder.encode(dto.getPasswordNueva()));
         usuarioRepository.save(usuario);
     }
 }

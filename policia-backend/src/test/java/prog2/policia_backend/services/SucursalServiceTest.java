@@ -8,8 +8,12 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import prog2.policia_backend.DTOs.SucursalDTO;
+import prog2.policia_backend.enums.MotivoBajaContrato;
+import prog2.policia_backend.enums.MotivoBajaEntidadBancaria;
+import prog2.policia_backend.enums.MotivoCierreSucursal;
 import prog2.policia_backend.exceptions.*;
 import prog2.policia_backend.models.*;
 import prog2.policia_backend.repositories.*;
@@ -39,23 +43,16 @@ class SucursalServiceTest {
     }
 
     private EntidadBancaria crearEntidad() {
-        EntidadBancaria entidad = new EntidadBancaria();
-        entidad.setId(1L);
-        entidad.setCodigo("ENB00001");
-        entidad.setNombre("Banco Nacional");
-        entidad.setDomicilioCentral("Buenos Aires");
-        entidad.setActivo(true);
+        EntidadBancaria entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
+        ReflectionTestUtils.setField(entidad, "id", 1L);
+        entidad.asignarCodigo("ENB00001");
         return entidad;
     }
 
     private Sucursal crearSucursal() {
-        Sucursal sucursal = new Sucursal();
-        sucursal.setId(1L);
-        sucursal.setCodigo("SUC00001");
-        sucursal.setDomicilio("Av. Siempre Viva 123");
-        sucursal.setCantEmpleados(10);
-        sucursal.setEntidadBancaria(crearEntidad());
-        sucursal.setActivo(true);
+        Sucursal sucursal = new Sucursal("Av. Siempre Viva 123", 10, crearEntidad());
+        ReflectionTestUtils.setField(sucursal, "id", 1L);
+        sucursal.asignarCodigo("SUC00001");
         return sucursal;
     }
 
@@ -68,12 +65,10 @@ class SucursalServiceTest {
     }
 
     private ContratoVigilancia crearContrato(Sucursal sucursal) {
-        ContratoVigilancia contrato = new ContratoVigilancia();
-        contrato.setId(1L);
-        contrato.setCodigo("CDV00001");
-        contrato.setFecha(LocalDate.now().plusDays(10));
-        contrato.setSucursal(sucursal);
-        contrato.setActivo(true);
+        ContratoVigilancia contrato = new ContratoVigilancia(
+                LocalDate.now().plusDays(10), null, null, sucursal);
+        ReflectionTestUtils.setField(contrato, "id", 1L);
+        contrato.asignarCodigo("CDV00001");
         return contrato;
     }
 
@@ -200,7 +195,7 @@ class SucursalServiceTest {
                         Sucursal sucursal = invocation.getArgument(0);
 
                         if (sucursal.getId() == null) {
-                            sucursal.setId(1L);
+                            ReflectionTestUtils.setField(sucursal, "id", 1L);
                         }
 
                         return sucursal;
@@ -239,7 +234,7 @@ class SucursalServiceTest {
     @Test
     void guardarSucursalConEntidadInactiva() {
         EntidadBancaria entidad = crearEntidad();
-        entidad.setActivo(false);
+        entidad.darDeBaja(MotivoBajaEntidadBancaria.QUIEBRA);
 
         when(entidadBancariaRepository.findByCodigo("ENB00001"))
                 .thenReturn(Optional.of(entidad));
@@ -297,7 +292,7 @@ class SucursalServiceTest {
     @Test
     void actualizarSucursalCerrada() {
         Sucursal sucursal = crearSucursal();
-        sucursal.setActivo(false);
+        sucursal.cerrar(MotivoCierreSucursal.CIERRE_TEMPORAL);
 
         when(sucursalRepository.findByCodigo("SUC00001"))
                 .thenReturn(Optional.of(sucursal));
@@ -319,7 +314,7 @@ class SucursalServiceTest {
     void actualizarConEntidadInactiva() {
         Sucursal sucursal = crearSucursal();
         EntidadBancaria entidad = crearEntidad();
-        entidad.setActivo(false);
+        entidad.darDeBaja(MotivoBajaEntidadBancaria.QUIEBRA);
 
         when(sucursalRepository.findByCodigo("SUC00001"))
                 .thenReturn(Optional.of(sucursal));
@@ -404,7 +399,7 @@ class SucursalServiceTest {
     @Test
     void eliminarSucursalYaCerrada() {
         Sucursal sucursal = crearSucursal();
-        sucursal.setActivo(false);
+        sucursal.cerrar(MotivoCierreSucursal.CIERRE_TEMPORAL);
 
         when(sucursalRepository.findByCodigo("SUC00001"))
                 .thenReturn(Optional.of(sucursal));
@@ -443,8 +438,7 @@ class SucursalServiceTest {
     @Test
     void reactivarSucursalCorrectamente() {
         Sucursal sucursal = crearSucursal();
-        sucursal.setActivo(false);
-        sucursal.setMotivoCierre(MotivoCierreSucursal.CIERRE_TEMPORAL);
+        sucursal.cerrar(MotivoCierreSucursal.CIERRE_TEMPORAL);
 
         when(sucursalRepository.findByCodigo("SUC00001"))
                 .thenReturn(Optional.of(sucursal));
@@ -479,8 +473,7 @@ class SucursalServiceTest {
     @Test
     void reactivarSucursalConCierreDefinitivo() {
         Sucursal sucursal = crearSucursal();
-        sucursal.setActivo(false);
-        sucursal.setMotivoCierre(MotivoCierreSucursal.CIERRE_DEFINITIVO);
+        sucursal.cerrar(MotivoCierreSucursal.CIERRE_DEFINITIVO);
 
         when(sucursalRepository.findByCodigo("SUC00001"))
                 .thenReturn(Optional.of(sucursal));

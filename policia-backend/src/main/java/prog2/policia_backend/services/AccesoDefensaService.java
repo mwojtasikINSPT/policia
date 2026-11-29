@@ -8,12 +8,13 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import prog2.policia_backend.enums.Entidad;
 import prog2.policia_backend.exceptions.AccesoDefensaDenegadoException;
 import prog2.policia_backend.exceptions.DefendidoNoInvolucradoException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.CasoJudicial;
-import prog2.policia_backend.models.Entidad;
 import prog2.policia_backend.models.SentenciaAsaltante;
 import prog2.policia_backend.models.Usuario;
 import prog2.policia_backend.repositories.AsaltanteRepository;

@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.test.context.TestPropertySource;
 
+import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.models.Juez;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -31,11 +32,8 @@ class JuezRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        juez = new Juez();
-        juez.setCodigo("JUE00001");
-        juez.setNombre("Juan Perez");
-        juez.setJuezDesde(LocalDate.of(2020, 3, 15));
-        juez.setActivo(true);
+        juez = new Juez("Juan Perez", LocalDate.of(2020, 3, 15));
+        juez.asignarCodigo("JUE00001");
 
         juez = juezRepository.saveAndFlush(juez);
     }
@@ -91,7 +89,7 @@ class JuezRepositoryTest {
 
     @Test
     void actualizarNombreCorrectamente() {
-        juez.setNombre("Pedro Gomez");
+        juez.cambiarNombre("Pedro Gomez");
         juezRepository.saveAndFlush(juez);
 
         Juez resultado
@@ -103,7 +101,7 @@ class JuezRepositoryTest {
     @Test
     void actualizarFechaJuezDesde() {
         LocalDate nuevaFecha = LocalDate.of(2022, 6, 10);
-        juez.setJuezDesde(nuevaFecha);
+        juez.cambiarJuezDesde(nuevaFecha);
         juezRepository.saveAndFlush(juez);
 
         Juez resultado
@@ -114,7 +112,7 @@ class JuezRepositoryTest {
 
     @Test
     void desactivarJuezCorrectamente() {
-        juez.setActivo(false);
+        juez.darDeBaja(MotivoBajaPersona.JUBILACION);
         juezRepository.saveAndFlush(juez);
 
         List<Juez> resultado = juezRepository.findByActivo(false);
@@ -125,10 +123,10 @@ class JuezRepositoryTest {
 
     @Test
     void reactivarJuezCorrectamente() {
-        juez.setActivo(false);
+        juez.darDeBaja(MotivoBajaPersona.JUBILACION);
         juezRepository.saveAndFlush(juez);
 
-        juez.setActivo(true);
+        juez.reactivar();
         juezRepository.saveAndFlush(juez);
 
         Juez resultado

@@ -11,8 +11,7 @@ import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import prog2.policia_backend.models.EstadoCasoJudicial;
+import prog2.policia_backend.enums.EstadoCasoJudicial;
 import prog2.policia_backend.validations.OnCreate;
 
 // Transporta los datos de un caso judicial entre las capas.

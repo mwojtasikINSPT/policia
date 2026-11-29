@@ -14,8 +14,8 @@ import org.springframework.security.web.access.intercept.RequestAuthorizationCon
 import org.springframework.stereotype.Component;
 import org.springframework.security.authorization.AuthorizationResult;
 
-import prog2.policia_backend.models.Entidad;
-import prog2.policia_backend.models.Permiso;
+import prog2.policia_backend.enums.Entidad;
+import prog2.policia_backend.enums.Permiso;
 
 @Component
 public class AutorizadorPermisos implements AuthorizationManager<RequestAuthorizationContext> {

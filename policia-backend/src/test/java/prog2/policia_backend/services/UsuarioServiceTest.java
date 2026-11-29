@@ -12,9 +12,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import prog2.policia_backend.DTOs.CambioPasswordDTO;
 import prog2.policia_backend.DTOs.UsuarioDTO;
+import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.exceptions.*;
 import prog2.policia_backend.models.*;
 import prog2.policia_backend.repositories.ContratoVigilanciaRepository;
@@ -59,28 +61,25 @@ class UsuarioServiceTest {
     }
 
     private Rol crearRol(String nombre, String prefijo) {
-        Rol rol = new Rol();
-        rol.setId(1L);
-        rol.setNombre(nombre);
-        rol.setPrefijo(prefijo);
-        rol.setActivo(true);
+        Rol rol = new Rol(nombre, prefijo, null, false, false);
+        ReflectionTestUtils.setField(rol, "id", 1L);
         return rol;
     }
 
     private Usuario crearUsuario(String codigo, String nombre, boolean activo) {
-        Usuario usuario = new Usuario();
-
-        usuario.setId(1L);
-        usuario.setCodigo(codigo);
-        usuario.setNombre(nombre);
-        usuario.setPassword("encoded");
+        Rol rol;
         if (codigo.startsWith("VIG")) {
-            usuario.asignarRolInicial(crearRol("VIGILANTE", "VIG"));
+            rol = crearRol("VIGILANTE", "VIG");
         } else {
-            usuario.asignarRolInicial(crearRol("ADMINISTRADOR", "ADM"));
+            rol = crearRol("ADMINISTRADOR", "ADM");
         }
-        usuario.setActivo(activo);
-        usuario.setFechaNacimiento(LocalDate.now().minusYears(30));
+        Usuario usuario = new Usuario(nombre, LocalDate.now().minusYears(30), rol);
+        usuario.cambiarPassword("encoded");
+        ReflectionTestUtils.setField(usuario, "id", 1L);
+        usuario.asignarCodigo(codigo);
+        if (!activo) {
+            usuario.darDeBaja(MotivoBajaPersona.RENUNCIA);
+        }
 
         return usuario;
     }
@@ -107,16 +106,14 @@ class UsuarioServiceTest {
     void listarTodosLosUsuarios() {
         Usuario usuario = crearUsuario("ADM00001", "Juan Perez", true);
 
-        Usuario vigilante = new Usuario();
-        vigilante.setId(2L);
-        vigilante.setActivo(true);
+        Usuario vigilante = new Usuario(
+                "Pedro Gomez", LocalDate.now().minusYears(25), crearRol("VIGILANTE", "VIG"));
+        vigilante.cambiarPassword("encoded");
+        ReflectionTestUtils.setField(vigilante, "id", 2L);
+        vigilante.asignarCodigo("VIG00001");
 
         List<Usuario> usuarios = new ArrayList<>();
         usuarios.add(usuario);
-        vigilante.setCodigo("VIG00001");
-        vigilante.setNombre("Pedro Gomez");
-        vigilante.asignarRolInicial(crearRol("VIGILANTE", "VIG"));
-        vigilante.setFechaNacimiento(LocalDate.now().minusYears(25));
         usuarios.add(vigilante);
 
         when(usuarioRepository.findAll()).thenReturn(usuarios);
@@ -180,11 +177,10 @@ class UsuarioServiceTest {
 
     @Test
     void listarPropioPermiteVigilantes() {
-        Usuario vigilante = new Usuario();
-        vigilante.setCodigo("VIG00001");
-        vigilante.setNombre("Pedro Gomez");
-        vigilante.asignarRolInicial(crearRol("VIGILANTE", "VIG"));
-        vigilante.setFechaNacimiento(LocalDate.now().minusYears(25));
+        Usuario vigilante = new Usuario(
+                "Pedro Gomez", LocalDate.now().minusYears(25), crearRol("VIGILANTE", "VIG"));
+        vigilante.cambiarPassword("encoded");
+        vigilante.asignarCodigo("VIG00001");
 
         when(usuarioRepository.findByCodigo("VIG00001"))
                 .thenReturn(Optional.of(vigilante));
@@ -251,7 +247,7 @@ class UsuarioServiceTest {
                     public Usuario answer(org.mockito.invocation.InvocationOnMock invocation) {
                         Usuario usuario = invocation.getArgument(0);
                         if (usuario.getId() == null) {
-                            usuario.setId(1L);
+                            ReflectionTestUtils.setField(usuario, "id", 1L);
                         }
                         return usuario;
                     }
@@ -285,7 +281,7 @@ class UsuarioServiceTest {
             public Usuario answer(org.mockito.invocation.InvocationOnMock invocation) {
                 Usuario usuario = invocation.getArgument(0);
                 if (usuario.getId() == null) {
-                    usuario.setId(1L);
+                    ReflectionTestUtils.setField(usuario, "id", 1L);
                 }
                 return usuario;
             }
@@ -481,7 +477,6 @@ class UsuarioServiceTest {
     @Test
     void reactivarUsuarioCorrectamente() {
         Usuario usuario = crearUsuario("ADM00001", "Juan Perez", false);
-        usuario.setMotivoBaja(MotivoBajaPersona.RENUNCIA);
 
         when(usuarioRepository.findByCodigo("ADM00001"))
                 .thenReturn(Optional.of(usuario));
@@ -513,8 +508,8 @@ class UsuarioServiceTest {
 
     @Test
     void reactivarRechazaUsuarioFallecido() {
-        Usuario usuario = crearUsuario("ADM00001", "Juan Perez", false);
-        usuario.setMotivoBaja(MotivoBajaPersona.FALLECIMIENTO);
+        Usuario usuario = crearUsuario("ADM00001", "Juan Perez", true);
+        usuario.darDeBaja(MotivoBajaPersona.FALLECIMIENTO);
 
         when(usuarioRepository.findByCodigo("ADM00001"))
                 .thenReturn(Optional.of(usuario));
@@ -603,12 +598,10 @@ class UsuarioServiceTest {
 
     @Test
     void cambiarPasswordPermiteVigilantes() {
-        Usuario vigilante = new Usuario();
-        vigilante.setCodigo("VIG00001");
-        vigilante.setPassword("encoded");
-        vigilante.setActivo(true);
-        vigilante.asignarRolInicial(crearRol("VIGILANTE", "VIG"));
-        vigilante.setFechaNacimiento(LocalDate.now().minusYears(30));
+        Usuario vigilante = new Usuario(
+                "Juan Perez", LocalDate.now().minusYears(30), crearRol("VIGILANTE", "VIG"));
+        vigilante.cambiarPassword("encoded");
+        vigilante.asignarCodigo("VIG00001");
 
         autenticar("VIG00001");
 

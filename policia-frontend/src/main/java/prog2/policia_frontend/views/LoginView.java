@@ -1,5 +1,7 @@
 package prog2.policia_frontend.views;
 
+import java.util.List;
+
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.html.H1;
@@ -185,6 +187,12 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         // Cierra la sesión anterior al volver al login.
         if (sesionUsuario.estaAutenticado()) {
             sesionUsuario.cerrarSesion();
+        }
+        List<String> cambioPassword = evento.getLocation().getQueryParameters()
+                .getParameters().get("contrasenaModificada");
+        if (cambioPassword != null && cambioPassword.contains("true")) {
+            NotificacionUtils.mostrarExito(
+                    "Contraseña modificada correctamente. Debés iniciar sesión nuevamente.");
         }
         formularioLogin.setError(false);
     }

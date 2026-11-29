@@ -12,6 +12,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import prog2.policia_backend.DTOs.CasoJudicialDTO;
 import prog2.policia_backend.DTOs.SentenciaAsaltanteDTO;
+import prog2.policia_backend.enums.EstadoCasoJudicial;
+import prog2.policia_backend.enums.EstadoParticipacionJudicial;
 import prog2.policia_backend.exceptions.AsaltanteNoParticipaEnAsaltoException;
 import prog2.policia_backend.exceptions.CasoCondenadoSinCarcelException;
 import prog2.policia_backend.exceptions.CasoJudicialYaExistenteException;
@@ -24,8 +26,7 @@ import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Asalto;
 import prog2.policia_backend.models.CasoJudicial;
-import prog2.policia_backend.models.EstadoCasoJudicial;
-import prog2.policia_backend.models.EstadoParticipacionJudicial;
+import prog2.policia_backend.models.EntidadBancaria;
 import prog2.policia_backend.models.Juez;
 import prog2.policia_backend.models.SentenciaAsaltante;
 import prog2.policia_backend.models.Sucursal;
@@ -84,9 +85,10 @@ class CasoJudicialServiceTest {
     }
 
     private Asalto crearAsalto() {
-        Sucursal sucursal = new Sucursal();
-        sucursal.setId(1L);
-        sucursal.setCodigo("SUC00001");
+        EntidadBancaria entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
+        Sucursal sucursal = new Sucursal("Calle Principal 123", 10, entidad);
+        ReflectionTestUtils.setField(sucursal, "id", 1L);
+        sucursal.asignarCodigo("SUC00001");
 
         List<Asaltante> asaltantes = new ArrayList<>();
         asaltantes.add(crearAsaltante());

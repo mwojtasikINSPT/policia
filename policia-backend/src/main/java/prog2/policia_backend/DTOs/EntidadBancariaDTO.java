@@ -6,7 +6,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.LocalDateTime;
-import prog2.policia_backend.models.MotivoBajaEntidadBancaria;
+
+import prog2.policia_backend.enums.MotivoBajaEntidadBancaria;
 import prog2.policia_backend.validations.OnCreate;
 
 @Data

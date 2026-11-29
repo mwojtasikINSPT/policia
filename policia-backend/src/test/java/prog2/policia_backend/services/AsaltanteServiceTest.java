@@ -8,6 +8,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import prog2.policia_backend.DTOs.AsaltanteDTO;
+import prog2.policia_backend.enums.EstadoParticipacionJudicial;
+import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.exceptions.BandaInactivaException;
 import prog2.policia_backend.exceptions.MotivoBajaAsaltanteInvalidoException;
 import prog2.policia_backend.exceptions.MotivoBajaObligatorioException;
@@ -17,9 +19,7 @@ import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Banda;
 import prog2.policia_backend.models.CasoJudicial;
-import prog2.policia_backend.models.EstadoParticipacionJudicial;
 import prog2.policia_backend.models.SentenciaAsaltante;
-import prog2.policia_backend.models.MotivoBajaPersona;
 import prog2.policia_backend.repositories.AsaltanteRepository;
 import prog2.policia_backend.repositories.BandaRepository;
 import prog2.policia_backend.repositories.SentenciaAsaltanteRepository;

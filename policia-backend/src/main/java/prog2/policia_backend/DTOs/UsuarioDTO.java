@@ -16,8 +16,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import prog2.policia_backend.models.MotivoBajaPersona;
+import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.validations.OnCreate;
 import prog2.policia_backend.validations.OnUpdate;
 

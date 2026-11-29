@@ -64,19 +64,12 @@ class CasoJudicialRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        EntidadBancaria entidad = new EntidadBancaria();
-        entidad.setCodigo("EB00001");
-        entidad.setNombre("Banco Nacional");
-        entidad.setDomicilioCentral("Buenos Aires");
-        entidad.setActivo(true);
+        EntidadBancaria entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
+        entidad.asignarCodigo("EB00001");
         entidad = entidadBancariaRepository.saveAndFlush(entidad);
 
-        Sucursal sucursal = new Sucursal();
-        sucursal.setCodigo("SUC00001");
-        sucursal.setDomicilio("Corrientes 1234");
-        sucursal.setCantEmpleados(20);
-        sucursal.setEntidadBancaria(entidad);
-        sucursal.setActivo(true);
+        Sucursal sucursal = new Sucursal("Corrientes 1234", 20, entidad);
+        sucursal.asignarCodigo("SUC00001");
         sucursal = sucursalRepository.saveAndFlush(sucursal);
 
         asaltante = new Asaltante();
@@ -96,11 +89,8 @@ class CasoJudicialRepositoryTest {
         asalto.asignarCodigo("AST00001");
         asalto = asaltoRepository.saveAndFlush(asalto);
 
-        juez = new Juez();
-        juez.setCodigo("JUE00001");
-        juez.setNombre("Carlos Gomez");
-        juez.setJuezDesde(LocalDate.of(2020, 1, 1));
-        juez.setActivo(true);
+        juez = new Juez("Carlos Gomez", LocalDate.of(2020, 1, 1));
+        juez.asignarCodigo("JUE00001");
         juez = juezRepository.saveAndFlush(juez);
 
         caso = new CasoJudicial("CJU00001", asalto, juez);
@@ -230,11 +220,8 @@ class CasoJudicialRepositoryTest {
 
     @Test
     void actualizarJuezCorrectamente() {
-        Juez nuevoJuez = new Juez();
-        nuevoJuez.setCodigo("JUE00002");
-        nuevoJuez.setNombre("Pedro Lopez");
-        nuevoJuez.setJuezDesde(LocalDate.of(2022, 1, 1));
-        nuevoJuez.setActivo(true);
+        Juez nuevoJuez = new Juez("Pedro Lopez", LocalDate.of(2022, 1, 1));
+        nuevoJuez.asignarCodigo("JUE00002");
         nuevoJuez = juezRepository.saveAndFlush(nuevoJuez);
 
         Long nuevoJuezId = nuevoJuez.getId();

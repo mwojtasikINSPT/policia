@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-import prog2.policia_backend.models.MotivoBajaPersona;
+import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.validations.OnCreate;
 import prog2.policia_backend.validations.OnUpdate;
 

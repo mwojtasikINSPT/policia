@@ -15,11 +15,12 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import prog2.policia_backend.enums.EstadoCasoJudicial;
+import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Asalto;
 import prog2.policia_backend.models.CasoJudicial;
 import prog2.policia_backend.models.EntidadBancaria;
-import prog2.policia_backend.models.EstadoCasoJudicial;
 import prog2.policia_backend.models.Juez;
 import prog2.policia_backend.models.Sucursal;
 import prog2.policia_backend.repositories.AsaltanteRepository;
@@ -73,26 +74,16 @@ class CasoJudicialIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        EntidadBancaria entidad = new EntidadBancaria();
-        entidad.setCodigo("EBA00001");
-        entidad.setNombre("Banco Nacional");
-        entidad.setDomicilioCentral("Buenos Aires");
-        entidad.setActivo(true);
+        EntidadBancaria entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
+        entidad.asignarCodigo("EBA00001");
         entidad = entidadBancariaRepository.saveAndFlush(entidad);
 
-        Sucursal sucursal = new Sucursal();
-        sucursal.setCodigo("SUC00001");
-        sucursal.setDomicilio("Calle Principal 123");
-        sucursal.setCantEmpleados(10);
-        sucursal.setEntidadBancaria(entidad);
-        sucursal.setActivo(true);
+        Sucursal sucursal = new Sucursal("Calle Principal 123", 10, entidad);
+        sucursal.asignarCodigo("SUC00001");
         sucursal = sucursalRepository.saveAndFlush(sucursal);
 
-        juez = new Juez();
-        juez.setCodigo("JUE00001");
-        juez.setNombre("Carlos Gomez");
-        juez.setJuezDesde(LocalDate.of(2020, 1, 1));
-        juez.setActivo(true);
+        juez = new Juez("Carlos Gomez", LocalDate.of(2020, 1, 1));
+        juez.asignarCodigo("JUE00001");
         juez = juezRepository.saveAndFlush(juez);
 
         asaltante = new Asaltante();
@@ -300,7 +291,7 @@ class CasoJudicialIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_CASO_JUDICIAL")
     void impedirCasoConJuezInactivo() throws Exception {
-        juez.setActivo(false);
+        juez.darDeBaja(MotivoBajaPersona.JUBILACION);
         juezRepository.saveAndFlush(juez);
 
         mockMvc.perform(post("/api/casos-judiciales")
@@ -374,11 +365,8 @@ class CasoJudicialIntegrationTest {
     void cambiarJuezCorrectamente() throws Exception {
         crearCaso();
 
-        Juez nuevoJuez = new Juez();
-        nuevoJuez.setCodigo("JUE00002");
-        nuevoJuez.setNombre("Pedro Lopez");
-        nuevoJuez.setJuezDesde(LocalDate.of(2021, 3, 15));
-        nuevoJuez.setActivo(true);
+        Juez nuevoJuez = new Juez("Pedro Lopez", LocalDate.of(2021, 3, 15));
+        nuevoJuez.asignarCodigo("JUE00002");
         juezRepository.saveAndFlush(nuevoJuez);
 
         String json = """
@@ -404,11 +392,9 @@ class CasoJudicialIntegrationTest {
     void impedirCambioAJuezInactivo() throws Exception {
         crearCaso();
 
-        Juez nuevoJuez = new Juez();
-        nuevoJuez.setCodigo("JUE00002");
-        nuevoJuez.setNombre("Pedro Lopez");
-        nuevoJuez.setJuezDesde(LocalDate.of(2021, 3, 15));
-        nuevoJuez.setActivo(false);
+        Juez nuevoJuez = new Juez("Pedro Lopez", LocalDate.of(2021, 3, 15));
+        nuevoJuez.asignarCodigo("JUE00002");
+        nuevoJuez.darDeBaja(MotivoBajaPersona.JUBILACION);
         juezRepository.saveAndFlush(nuevoJuez);
 
         String json = """

@@ -77,26 +77,16 @@ class SentenciaAsaltanteIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        EntidadBancaria entidad = new EntidadBancaria();
-        entidad.setCodigo("EBA00001");
-        entidad.setNombre("Banco Nacional");
-        entidad.setDomicilioCentral("Buenos Aires");
-        entidad.setActivo(true);
+        EntidadBancaria entidad = new EntidadBancaria("Banco Nacional", "Buenos Aires");
+        entidad.asignarCodigo("EBA00001");
         entidad = entidadRepository.saveAndFlush(entidad);
 
-        Sucursal sucursal = new Sucursal();
-        sucursal.setCodigo("SUC00001");
-        sucursal.setDomicilio("Calle Principal 123");
-        sucursal.setCantEmpleados(10);
-        sucursal.setEntidadBancaria(entidad);
-        sucursal.setActivo(true);
+        Sucursal sucursal = new Sucursal("Calle Principal 123", 10, entidad);
+        sucursal.asignarCodigo("SUC00001");
         sucursal = sucursalRepository.saveAndFlush(sucursal);
 
-        Juez juez = new Juez();
-        juez.setCodigo("JUE00001");
-        juez.setNombre("Carlos Gomez");
-        juez.setJuezDesde(LocalDate.of(2020, 1, 1));
-        juez.setActivo(true);
+        Juez juez = new Juez("Carlos Gomez", LocalDate.of(2020, 1, 1));
+        juez.asignarCodigo("JUE00001");
         juez = juezRepository.saveAndFlush(juez);
 
         asaltante = new Asaltante();

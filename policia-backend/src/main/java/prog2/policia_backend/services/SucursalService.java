@@ -9,19 +9,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import prog2.policia_backend.DTOs.SucursalDTO;
+import prog2.policia_backend.enums.MotivoBajaContrato;
 import prog2.policia_backend.exceptions.EntidadInactivaException;
-import prog2.policia_backend.exceptions.MotivoCierreSucursalObligatorioException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
-import prog2.policia_backend.exceptions.SucursalNoReactivableException;
-import prog2.policia_backend.exceptions.SucursalYaActivaException;
 import prog2.policia_backend.exceptions.SucursalYaCerradaException;
 import prog2.policia_backend.models.ContratoVigilancia;
 import prog2.policia_backend.models.Sucursal;
 import prog2.policia_backend.repositories.EntidadBancariaRepository;
 import prog2.policia_backend.repositories.SucursalRepository;
 import prog2.policia_backend.models.EntidadBancaria;
-import prog2.policia_backend.models.MotivoBajaContrato;
-import prog2.policia_backend.models.MotivoCierreSucursal;
 import prog2.policia_backend.repositories.ContratoVigilanciaRepository;
 import prog2.policia_backend.utils.GeneradorCodigo;
 import prog2.policia_backend.utils.NormalizadorTexto;
@@ -79,8 +75,7 @@ public class SucursalService {
         Sucursal sucursal = convertirAEntidad(dto);
         sucursal = sucursalRepository.save(sucursal);
 
-        sucursal.setCodigo(GeneradorCodigo.generar("SUC", sucursal.getId()));
-        sucursal.setActivo(true);
+        sucursal.asignarCodigo(GeneradorCodigo.generar("SUC", sucursal.getId()));
         sucursal = sucursalRepository.save(sucursal);
 
         return convertirADTO(sucursal);
@@ -94,13 +89,13 @@ public class SucursalService {
             throw new SucursalYaCerradaException();
         }
         if (dto.getDomicilio() != null && !dto.getDomicilio().isBlank()) {
-            sucursal.setDomicilio(NormalizadorTexto.normalizarParaGuardar(dto.getDomicilio()));
+            sucursal.cambiarDomicilio(NormalizadorTexto.normalizarParaGuardar(dto.getDomicilio()));
         }
         if (dto.getCantEmpleados() != null) {
-            sucursal.setCantEmpleados(dto.getCantEmpleados());
+            sucursal.actualizarCantidadEmpleados(dto.getCantEmpleados());
         }
         if (dto.getEntidadBancariaCodigo() != null && !dto.getEntidadBancariaCodigo().isBlank()) {
-            sucursal.setEntidadBancaria(obtenerEntidadBancariaActiva(dto.getEntidadBancariaCodigo()));
+            sucursal.cambiarEntidadBancaria(obtenerEntidadBancariaActiva(dto.getEntidadBancariaCodigo()));
         }
 
         return convertirADTO(sucursalRepository.save(sucursal));
@@ -112,25 +107,18 @@ public class SucursalService {
 
         Sucursal sucursal = obtenerSucursal(codigo);
 
-        if (!sucursal.isActivo()) {
-            throw new SucursalYaCerradaException();
-        }
-        if (dto.getMotivoCierre() == null) {
-            throw new MotivoCierreSucursalObligatorioException();
-        }
+        sucursal.validarPuedeCerrarse(dto.getMotivoCierre());
 
         List<ContratoVigilancia> contratosFuturos = contratoVigilanciaRepository
                 .findBySucursal_IdAndFechaAfterAndActivoTrue(sucursal.getId(), LocalDate.now());
 
         for (ContratoVigilancia contrato : contratosFuturos) {
-            contrato.setActivo(false);
-            contrato.setMotivoBaja(MotivoBajaContrato.CIERRE_SUCURSAL);
+            contrato.darDeBaja(MotivoBajaContrato.CIERRE_SUCURSAL);
         }
 
         contratoVigilanciaRepository.saveAll(contratosFuturos);
 
-        sucursal.setActivo(false);
-        sucursal.setMotivoCierre(dto.getMotivoCierre());
+        sucursal.cerrar(dto.getMotivoCierre());
         sucursalRepository.save(sucursal);
     }
 
@@ -138,14 +126,7 @@ public class SucursalService {
 
         Sucursal sucursal = obtenerSucursal(codigo);
 
-        if (sucursal.isActivo()) {
-            throw new SucursalYaActivaException();
-        }
-        if (sucursal.getMotivoCierre() == MotivoCierreSucursal.CIERRE_DEFINITIVO) {
-            throw new SucursalNoReactivableException();
-        }
-        sucursal.setActivo(true);
-        sucursal.setMotivoCierre(null);
+        sucursal.reactivar();
 
         return convertirADTO(sucursalRepository.save(sucursal));
     }
@@ -169,14 +150,9 @@ public class SucursalService {
     }
 
     private Sucursal convertirAEntidad(SucursalDTO dto) {
-        Sucursal sucursal = new Sucursal();
-
-        sucursal.setDomicilio(NormalizadorTexto.normalizarParaGuardar(dto.getDomicilio()));
-        sucursal.setCantEmpleados(dto.getCantEmpleados());
-
-        sucursal.setEntidadBancaria(obtenerEntidadBancariaActiva(dto.getEntidadBancariaCodigo()));
-
-        return sucursal;
+        String domicilio = NormalizadorTexto.normalizarParaGuardar(dto.getDomicilio());
+        EntidadBancaria entidadBancaria = obtenerEntidadBancariaActiva(dto.getEntidadBancariaCodigo());
+        return new Sucursal(domicilio, dto.getCantEmpleados(), entidadBancaria);
     }
 
     // -----Metodos Aux----
