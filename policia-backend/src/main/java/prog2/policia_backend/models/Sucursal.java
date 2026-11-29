@@ -10,9 +10,11 @@ import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 
 import lombok.Getter;
+import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import prog2.policia_backend.enums.MotivoCierreSucursal;
 import prog2.policia_backend.exceptions.MotivoCierreSucursalObligatorioException;
+import prog2.policia_backend.exceptions.EntidadInactivaException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.SucursalNoReactivableException;
 import prog2.policia_backend.exceptions.SucursalYaActivaException;
@@ -21,7 +23,7 @@ import prog2.policia_backend.exceptions.SucursalYaCerradaException;
 //Cada Suc pertenece a una EBa
 @Entity
 @Getter
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Sucursal extends EntidadAuditable {
 
     @Id
@@ -47,6 +49,12 @@ public class Sucursal extends EntidadAuditable {
     }
 
     public void asignarCodigo(String codigo) {
+        if (codigo == null || codigo.isBlank()) {
+            throw new OperacionNoPermitidaException("El código de la sucursal es obligatorio.");
+        }
+        if (this.codigo != null && !this.codigo.equals(codigo)) {
+            throw new OperacionNoPermitidaException("El código definitivo no puede modificarse.");
+        }
         this.codigo = codigo;
     }
 
@@ -67,6 +75,9 @@ public class Sucursal extends EntidadAuditable {
     public void cambiarEntidadBancaria(EntidadBancaria entidadBancaria) {
         if (entidadBancaria == null) {
             throw new OperacionNoPermitidaException("La sucursal debe pertenecer a una entidad bancaria");
+        }
+        if (!entidadBancaria.isActivo()) {
+            throw new EntidadInactivaException();
         }
         this.entidadBancaria = entidadBancaria;
     }

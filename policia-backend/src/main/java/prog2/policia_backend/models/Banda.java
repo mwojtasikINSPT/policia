@@ -13,6 +13,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import prog2.policia_backend.exceptions.BandaYaActivaException;
 import prog2.policia_backend.exceptions.BandaYaInactivaException;
+import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import org.hibernate.annotations.Formula;
 
 //Relacion: Banda 1 - N Asaltante
@@ -41,6 +42,12 @@ public class Banda extends EntidadAuditable {
     }
 
     public void asignarCodigo(String codigo) {
+        if (codigo == null || codigo.isBlank()) {
+            throw new OperacionNoPermitidaException("El código de la banda es obligatorio.");
+        }
+        if (this.codigo != null && !this.codigo.equals(codigo)) {
+            throw new OperacionNoPermitidaException("El código definitivo no puede modificarse.");
+        }
         this.codigo = codigo;
     }
 

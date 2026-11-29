@@ -92,14 +92,15 @@ public class AsaltoService {
     @Transactional
     public AsaltoDTO actualizar(String codigo, AsaltoDTO dto) {
         Asalto asalto = obtenerAsalto(codigo);
-        CasoJudicial caso = obtenerCasoJudicial(asalto);
+        CasoJudicial caso = asalto.getCasoJudicial();
 
         if (dto.getSucursalCodigo() != null && !dto.getSucursalCodigo().isBlank()) {
             Sucursal nuevaSucursal = obtenerSucursalActiva(dto.getSucursalCodigo());
 
             if (!asalto.getSucursal().getId().equals(nuevaSucursal.getId())) {
                 if (caso != null) {
-                    throw new OperacionNoPermitidaException("No se puede cambiar la sucursal de un asalto con caso judicial");
+                    throw new OperacionNoPermitidaException(
+                            "No se puede cambiar la sucursal de un asalto con caso judicial");
                 }
 
                 asalto.cambiarSucursal(nuevaSucursal);
@@ -107,37 +108,29 @@ public class AsaltoService {
         }
 
         if (dto.getAsaltantesCodigos() != null) {
-            List<Asaltante> nuevosAsaltantes = obtenerAsaltantesActivos(dto.getAsaltantesCodigos());
+            List<Asaltante> nuevosAsaltantes = obtenerAsaltantesParaActualizacion(dto.getAsaltantesCodigos(), asalto);
+            List<Asaltante> asaltantesAQuitar = new ArrayList<>();
 
             for (Asaltante existente : asalto.getAsaltantes()) {
                 if (!contieneAsaltante(nuevosAsaltantes, existente.getId())) {
                     if (caso != null) {
                         throw new AsaltanteConCasoJudicialException();
                     }
-
-                    asalto.quitarAsaltante(existente);
-                    break;
+                    asaltantesAQuitar.add(existente);
                 }
             }
 
-            if (caso == null) {
-                List<Asaltante> asaltantesAQuitar = new ArrayList<>();
-
-                for (Asaltante existente : asalto.getAsaltantes()) {
-                    if (!contieneAsaltante(nuevosAsaltantes, existente.getId())) {
-                        asaltantesAQuitar.add(existente);
-                    }
-                }
-
-                for (Asaltante asaltante : asaltantesAQuitar) {
-                    asalto.quitarAsaltante(asaltante);
-                }
+            for (Asaltante asaltante : asaltantesAQuitar) {
+                asalto.quitarAsaltante(asaltante);
             }
 
             boolean participantesAgregados = false;
 
             for (Asaltante nuevo : nuevosAsaltantes) {
                 if (!contieneAsaltante(asalto.getAsaltantes(), nuevo.getId())) {
+                    if (caso != null) {
+                        caso.validarPuedeAgregarParticipantes();
+                    }
                     asalto.agregarAsaltante(nuevo);
                     participantesAgregados = true;
 
@@ -149,7 +142,9 @@ public class AsaltoService {
             }
 
             if (caso != null && participantesAgregados) {
-                caso.actualizarEstadoSentenciado(false);
+                List<SentenciaAsaltante> participaciones =
+                        sentenciaAsaltanteRepository.findByCasoJudicial_Id(caso.getId());
+                caso.actualizarEstadoPorParticipaciones(participaciones);
                 casoJudicialRepository.save(caso);
             }
         }
@@ -172,10 +167,8 @@ public class AsaltoService {
 
         List<String> codigos = new ArrayList<>();
 
-        if (asalto.getAsaltantes() != null) {
-            for (Asaltante asaltante : asalto.getAsaltantes()) {
-                codigos.add(asaltante.getCodigo());
-            }
+        for (Asaltante asaltante : asalto.getAsaltantes()) {
+            codigos.add(asaltante.getCodigo());
         }
 
         dto.setAsaltantesCodigos(codigos);
@@ -254,6 +247,27 @@ public class AsaltoService {
         return resultado;
     }
 
+    private List<Asaltante> obtenerAsaltantesParaActualizacion(List<String> codigos, Asalto asalto) {
+        List<Asaltante> resultado = new ArrayList<>();
+        if (codigos == null) {
+            return resultado;
+        }
+
+        for (String codigo : codigos) {
+            Asaltante asaltante = obtenerAsaltante(codigo);
+            if (contieneAsaltante(asalto.getAsaltantes(), asaltante.getId())
+                    || asaltante.isActivo()) {
+                if (contieneAsaltante(resultado, asaltante.getId())) {
+                    throw new AsaltanteDuplicadoException();
+                }
+                resultado.add(asaltante);
+            } else {
+                throw new PersonaInactivaException();
+            }
+        }
+        return resultado;
+    }
+
     private void validarAsaltantesDuplicados(List<String> codigos) {
         for (int i = 0; i < codigos.size(); i++) {
             for (int j = i + 1; j < codigos.size(); j++) {
@@ -266,7 +280,7 @@ public class AsaltoService {
 
     private boolean contieneAsaltante(List<Asaltante> asaltantes, Long id) {
         for (Asaltante asaltante : asaltantes) {
-            if (asaltante.getId().equals(id)) {
+            if (asaltante.getId() != null && asaltante.getId().equals(id)) {
                 return true;
             }
         }
@@ -274,7 +288,4 @@ public class AsaltoService {
         return false;
     }
 
-    private CasoJudicial obtenerCasoJudicial(Asalto asalto) {
-        return asalto.getCasoJudicial();
-    }
 }

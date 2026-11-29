@@ -44,7 +44,7 @@ class ContratoVigilanciaServiceTest {
         autorizadorPermisos = mock(AutorizadorPermisos.class);
         rolRepository = mock(RolRepository.class);
         when(rolRepository.findConBloqueoParaVigilanciaByUsuarioCodigo(anyString()))
-                .thenReturn(Optional.of(new Rol()));
+                .thenReturn(Optional.of(new Rol("VIGILANTE", "VIG", null, false, true)));
 
         contratoService = new ContratoVigilanciaService(contratoRepository, usuarioRepository, sucursalRepository, autorizadorPermisos, rolRepository);
     }
@@ -74,8 +74,12 @@ class ContratoVigilanciaServiceTest {
             LocalDate fecha,
             boolean activo) {
 
+        LocalDate fechaValida = fecha.isBefore(LocalDate.now()) ? LocalDate.now() : fecha;
         ContratoVigilancia contrato = new ContratoVigilancia(
-                fecha, true, crearVigilante(), crearSucursal());
+                fechaValida, true, crearVigilante(), crearSucursal());
+        if (fecha.isBefore(LocalDate.now())) {
+            ReflectionTestUtils.setField(contrato, "fecha", fecha);
+        }
         ReflectionTestUtils.setField(contrato, "id", 1L);
         contrato.asignarCodigo(codigo);
         if (!activo) {

@@ -13,6 +13,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import lombok.Getter;
+import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.exceptions.MotivoBajaObligatorioException;
@@ -25,7 +26,7 @@ import prog2.policia_backend.utils.ValidadorEdad;
 
 @Entity
 @Getter
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Usuario extends EntidadAuditable {
 
     @Id
@@ -57,10 +58,19 @@ public class Usuario extends EntidadAuditable {
     }
 
     public void asignarCodigo(String codigo) {
+        if (codigo == null || codigo.isBlank()) {
+            throw new OperacionNoPermitidaException("El código del usuario es obligatorio.");
+        }
+        if (this.codigo != null && !this.codigo.equals(codigo)) {
+            throw new OperacionNoPermitidaException("El código definitivo no puede modificarse.");
+        }
         this.codigo = codigo;
     }
 
     public void cambiarNombre(String nombre) {
+        if (nombre == null || nombre.isBlank()) {
+            throw new OperacionNoPermitidaException("El nombre del usuario es obligatorio.");
+        }
         this.nombre = nombre;
     }
 
@@ -70,6 +80,9 @@ public class Usuario extends EntidadAuditable {
     }
 
     public void cambiarPassword(String passwordCodificada) {
+        if (passwordCodificada == null || passwordCodificada.isBlank()) {
+            throw new OperacionNoPermitidaException("La contraseña codificada no puede ser nula ni vacía.");
+        }
         this.password = passwordCodificada;
     }
 

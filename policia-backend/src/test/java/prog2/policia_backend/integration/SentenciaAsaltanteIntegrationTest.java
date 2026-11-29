@@ -326,7 +326,7 @@ class SentenciaAsaltanteIntegrationTest {
     @Test
     @WithMockUser(authorities = {"ESCRITURA_CASO_JUDICIAL", "ESCRITURA_SENTENCIA_ASALTANTE"})
     void impedirRegistrarSentenciaEnCasoInactivo() throws Exception {
-        caso.actualizarActivo(false);
+        caso.cerrarAutomaticamente(true);
         casoJudicialRepository.saveAndFlush(caso);
 
         mockMvc.perform(post("/api/casos-judiciales/CJU00001/sentencias")
@@ -393,7 +393,7 @@ class SentenciaAsaltanteIntegrationTest {
         sentencia.registrarSentencia(true, 5);
         sentenciaRepository.saveAndFlush(sentencia);
 
-        caso.actualizarActivo(false);
+        caso.cerrarAutomaticamente(true);
         casoJudicialRepository.saveAndFlush(caso);
 
         mockMvc.perform(put("/api/casos-judiciales/CJU00001/sentencias/ASS00001")

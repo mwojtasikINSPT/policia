@@ -2,12 +2,15 @@ package prog2.policia_backend.DTOs;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import prog2.policia_backend.enums.MotivoBajaPersona;
+import prog2.policia_backend.validations.OnCreate;
+import prog2.policia_backend.validations.OnUpdate;
 
 @Getter
 @Setter
@@ -17,7 +20,8 @@ public class AsaltanteDTO {
 
     private Long id;
 
-    @NotBlank
+    @NotBlank(groups = OnCreate.class)
+    @Pattern(regexp = ".*\\S.*", groups = OnUpdate.class)
     private String nombre;
     private String bandaCodigo;
     private String codigo;

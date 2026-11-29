@@ -58,13 +58,7 @@ public class UsuarioService {
     }
 
     public List<UsuarioDTO> listar(Boolean activo) {
-        List<Usuario> usuarios;
-
-        if (activo == null) {
-            usuarios = usuarioRepository.findAll();
-        } else {
-            usuarios = usuarioRepository.findByActivo(activo);
-        }
+        List<Usuario> usuarios = usuarioRepository.findAll();
 
         List<UsuarioDTO> resultado = new ArrayList<>();
 
@@ -78,11 +72,6 @@ public class UsuarioService {
     public List<UsuarioDTO> listarPropio(String codigo, Boolean activo) {
         Usuario usuario = obtenerUsuario(codigo);
         List<UsuarioDTO> resultado = new ArrayList<>();
-
-        if (activo != null && usuario.isActivo() != activo) {
-            return resultado;
-        }
-
         resultado.add(convertirADTO(usuario));
 
         return resultado;
@@ -181,9 +170,12 @@ public class UsuarioService {
         return resultado.get();
     }
 
+    @Transactional
     public UsuarioDTO reactivar(String codigo) {
         Usuario usuario = obtenerUsuario(codigo);
-
+        if (!Boolean.TRUE.equals(usuario.getRol().getActivo())) {
+            throw new OperacionNoPermitidaException("No se puede reactivar un usuario asociado a un rol inactivo.");
+        }
         usuario.reactivar();
 
         return convertirADTO(usuarioRepository.save(usuario));

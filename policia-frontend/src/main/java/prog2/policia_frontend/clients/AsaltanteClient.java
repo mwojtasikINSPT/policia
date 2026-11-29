@@ -1,6 +1,7 @@
 package prog2.policia_frontend.clients;
 
 import com.vaadin.flow.spring.annotation.VaadinSessionScope;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -58,13 +59,23 @@ public class AsaltanteClient {
     }
 
     public List<AsaltanteDTO> listar(Boolean activo) {
-        String ruta = "/asaltantes";
-        if (activo != null) { ruta += "?activo=" + activo; }
-        List<AsaltanteDTO> asaltantes = restClient.get().uri(ruta)
+        List<AsaltanteDTO> asaltantes = restClient.get().uri("/asaltantes")
                 .headers(new java.util.function.Consumer<org.springframework.http.HttpHeaders>() {
                     @Override public void accept(org.springframework.http.HttpHeaders headers) { sesionUsuario.aplicarAutenticacion(headers); }
                 }).retrieve().body(new ParameterizedTypeReference<List<AsaltanteDTO>>() {});
-        return asaltantes == null ? List.of() : asaltantes;
+        if (asaltantes == null) {
+            return List.of();
+        }
+        if (activo == null) {
+            return asaltantes;
+        }
+        List<AsaltanteDTO> filtrados = new ArrayList<>();
+        for (AsaltanteDTO asaltante : asaltantes) {
+            if (activo.equals(asaltante.getActivo())) {
+                filtrados.add(asaltante);
+            }
+        }
+        return filtrados;
     }
 
     public AsaltanteDTO crear(

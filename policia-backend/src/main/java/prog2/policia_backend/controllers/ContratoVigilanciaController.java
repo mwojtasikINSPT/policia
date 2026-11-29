@@ -9,7 +9,6 @@ import prog2.policia_backend.enums.MotivoBajaContrato;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -46,29 +45,19 @@ public class ContratoVigilanciaController {
 
     @GetMapping("/{codigo}")
     public ResponseEntity<ContratoVigilanciaDTO> buscarPorCodigo(@PathVariable String codigo, Authentication authentication) {
-
-        ContratoVigilanciaDTO contrato = contratoVigilanciaService.buscarPorCodigo(codigo);
-        List<ContratoVigilanciaDTO> contratos = contratoVigilanciaService.filtrarPorPermisos(List.of(contrato), authentication);
-
-        if (contratos.isEmpty()) {
-            throw new AccessDeniedException("No tiene permisos para consultar este contrato");
-        }
-
-        return ResponseEntity.ok(contratos.get(0));
+        return ResponseEntity.ok(contratoVigilanciaService.buscarPorCodigo(codigo, authentication));
     }
 
     @GetMapping("/vigilante/{codigo}")
     public ResponseEntity<List<ContratoVigilanciaDTO>> listarPorVigilante(@PathVariable String codigo, Authentication authentication) {
 
-        List<ContratoVigilanciaDTO> contratos = contratoVigilanciaService.listarPorVigilante(codigo);
-        return ResponseEntity.ok(contratoVigilanciaService.filtrarPorPermisos(contratos, authentication));
+        return ResponseEntity.ok(contratoVigilanciaService.listarPorVigilante(codigo, authentication));
     }
 
     @GetMapping("/sucursal/{codigo}")
     public ResponseEntity<List<ContratoVigilanciaDTO>> listarPorSucursal(@PathVariable String codigo, Authentication authentication) {
 
-        List<ContratoVigilanciaDTO> contratos = contratoVigilanciaService.listarPorSucursal(codigo);
-        return ResponseEntity.ok(contratoVigilanciaService.filtrarPorPermisos(contratos, authentication));
+        return ResponseEntity.ok(contratoVigilanciaService.listarPorSucursal(codigo, authentication));
     }
 
     @PostMapping

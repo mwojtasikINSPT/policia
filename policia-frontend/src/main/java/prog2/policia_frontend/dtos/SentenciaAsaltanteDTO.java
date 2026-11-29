@@ -10,6 +10,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public class SentenciaAsaltanteDTO {
 
     private String asaltanteCodigo;
+    private String casoCodigo;
+    private String estado;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Boolean sentenciado;
     private Boolean condenado;
@@ -34,6 +36,22 @@ public class SentenciaAsaltanteDTO {
 
     public void setAsaltanteCodigo(String asaltanteCodigo) {
         this.asaltanteCodigo = asaltanteCodigo;
+    }
+
+    public String getCasoCodigo() {
+        return casoCodigo;
+    }
+
+    public void setCasoCodigo(String casoCodigo) {
+        this.casoCodigo = casoCodigo;
+    }
+
+    public String getEstado() {
+        return estado;
+    }
+
+    public void setEstado(String estado) {
+        this.estado = estado;
     }
 
     public Boolean getSentenciado() {

@@ -27,14 +27,7 @@ public class JuezService {
     private final CasoJudicialRepository casoJudicialRepository;
 
     public List<JuezDTO> listar(Boolean activo) {
-
-        List<Juez> jueces;
-
-        if (activo == null) {
-            jueces = juezRepository.findAll();
-        } else {
-            jueces = juezRepository.findByActivo(activo);
-        }
+        List<Juez> jueces = juezRepository.findAll();
 
         List<JuezDTO> resultado = new ArrayList<>();
 
@@ -62,6 +55,7 @@ public class JuezService {
         return convertirADTO(juez);
     }
 
+    @Transactional
     public JuezDTO actualizar(String codigo, JuezDTO dto) {
 
         Juez juez = obtenerJuez(codigo);
@@ -81,6 +75,7 @@ public class JuezService {
         return convertirADTO(juezRepository.save(juez));
     }
 
+    @Transactional
     public void eliminar(String codigo, JuezDTO dto) {
 
         Juez juez = obtenerJuez(codigo);
@@ -94,6 +89,7 @@ public class JuezService {
         juezRepository.save(juez);
     }
 
+    @Transactional
     public JuezDTO reactivar(String codigo) {
 
         Juez juez = obtenerJuez(codigo);

@@ -71,7 +71,7 @@ class AsaltoServiceTest {
     }
 
     private Asaltante crearAsaltante() {
-        Asaltante asaltante = new Asaltante(null, null);
+        Asaltante asaltante = new Asaltante("Juan Perez", null);
         ReflectionTestUtils.setField(asaltante, "id", 1L);
         asaltante.asignarCodigo("ASS00001");
         return asaltante;

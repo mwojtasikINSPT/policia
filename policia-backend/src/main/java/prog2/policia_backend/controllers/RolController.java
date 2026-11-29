@@ -16,6 +16,7 @@ import java.util.List;
 
 import jakarta.validation.groups.Default;
 import prog2.policia_backend.validations.OnCreate;
+import prog2.policia_backend.validations.OnUpdate;
 
 @RestController
 @RequestMapping("/api/roles")
@@ -25,8 +26,8 @@ public class RolController {
     private final RolService rolService;
 
     @GetMapping
-    public ResponseEntity<List<RolDTO>> listar(@RequestParam(required = false) Boolean activo) {
-        return ResponseEntity.ok(rolService.listar(activo));
+    public ResponseEntity<List<RolDTO>> listar() {
+        return ResponseEntity.ok(rolService.listar(null));
     }
 
     @GetMapping("/{codigo}")
@@ -40,7 +41,7 @@ public class RolController {
     }
 
     @PutMapping("/{codigo}")
-    public ResponseEntity<RolDTO> actualizar(@PathVariable String codigo, @RequestBody RolDTO rolDTO) {
+    public ResponseEntity<RolDTO> actualizar(@PathVariable String codigo, @Validated({OnUpdate.class, Default.class}) @RequestBody RolDTO rolDTO) {
         return ResponseEntity.ok(rolService.actualizar(codigo, rolDTO));
     }
 

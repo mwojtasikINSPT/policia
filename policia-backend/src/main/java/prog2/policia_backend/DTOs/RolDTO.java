@@ -7,6 +7,7 @@ import java.util.Set;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.NotEmpty;
 
 import lombok.AllArgsConstructor;
@@ -15,6 +16,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import prog2.policia_backend.validations.OnCreate;
+import prog2.policia_backend.validations.OnUpdate;
 
 @Getter
 @Setter
@@ -26,9 +28,11 @@ public class RolDTO {
     private String codigo;
 
     @NotBlank(groups = OnCreate.class)
+    @Pattern(regexp = ".*\\S.*", groups = OnUpdate.class)
     private String nombre;
 
     @NotBlank(groups = OnCreate.class)
+    @Pattern(regexp = ".*\\S.*", groups = OnUpdate.class)
     private String prefijo;
 
     @Valid

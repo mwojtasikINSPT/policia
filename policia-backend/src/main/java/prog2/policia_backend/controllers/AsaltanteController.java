@@ -2,12 +2,13 @@ package prog2.policia_backend.controllers;
 
 import java.util.List;
 
-import jakarta.validation.Valid;
+import jakarta.validation.groups.Default;
 
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import prog2.policia_backend.DTOs.AsaltanteDTO;
@@ -16,6 +17,8 @@ import prog2.policia_backend.services.AsaltanteService;
 import prog2.policia_backend.DTOs.CasoJudicialDTO;
 import prog2.policia_backend.services.AsaltoService;
 import prog2.policia_backend.services.CasoJudicialService;
+import prog2.policia_backend.validations.OnCreate;
+import prog2.policia_backend.validations.OnUpdate;
 
 @RestController
 @RequestMapping("/api/asaltantes")
@@ -27,8 +30,8 @@ public class AsaltanteController {
     private final AsaltoService asaltoService;
 
     @GetMapping
-    public ResponseEntity<List<AsaltanteDTO>> listar(@RequestParam(required = false) Boolean activo) {
-        return ResponseEntity.ok(asaltanteService.listar(activo));
+    public ResponseEntity<List<AsaltanteDTO>> listar() {
+        return ResponseEntity.ok(asaltanteService.listar(null));
     }
 
     @GetMapping("/{codigo}")
@@ -47,12 +50,12 @@ public class AsaltanteController {
     }
 
     @PostMapping
-    public ResponseEntity<AsaltanteDTO> guardar(@Valid @RequestBody AsaltanteDTO dto) {
+    public ResponseEntity<AsaltanteDTO> guardar(@Validated({OnCreate.class, Default.class}) @RequestBody AsaltanteDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(asaltanteService.guardar(dto));
     }
 
     @PutMapping("/{codigo}")
-    public ResponseEntity<AsaltanteDTO> actualizar(@PathVariable String codigo, @RequestBody AsaltanteDTO dto) {
+    public ResponseEntity<AsaltanteDTO> actualizar(@PathVariable String codigo, @Validated({OnUpdate.class, Default.class}) @RequestBody AsaltanteDTO dto) {
         return ResponseEntity.ok(asaltanteService.actualizar(codigo, dto));
     }
 

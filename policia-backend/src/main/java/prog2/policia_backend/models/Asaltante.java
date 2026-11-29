@@ -12,9 +12,11 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 
 import lombok.Getter;
+import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
+import prog2.policia_backend.exceptions.BandaInactivaException;
 import prog2.policia_backend.exceptions.RolAbogadoInvalidoException;
 import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.exceptions.AbogadoInactivoException;
@@ -25,7 +27,7 @@ import prog2.policia_backend.exceptions.PersonaYaInactivaException;
 
 @Entity
 @Getter
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Asaltante extends EntidadAuditable {
 
     @Id
@@ -48,18 +50,35 @@ public class Asaltante extends EntidadAuditable {
 
     public Asaltante(String nombre, Banda banda) {
         cambiarNombre(nombre);
-        cambiarBanda(banda);
+        if (banda != null) {
+            cambiarBanda(banda);
+        }
     }
 
     public void asignarCodigo(String codigo) {
+        if (codigo == null || codigo.isBlank()) {
+            throw new OperacionNoPermitidaException("El código del asaltante es obligatorio.");
+        }
+        if (this.codigo != null && !this.codigo.equals(codigo)) {
+            throw new OperacionNoPermitidaException("El código definitivo no puede modificarse.");
+        }
         this.codigo = codigo;
     }
 
     public void cambiarNombre(String nombre) {
+        if (nombre == null || nombre.isBlank()) {
+            throw new OperacionNoPermitidaException("El nombre del asaltante es obligatorio.");
+        }
         this.nombre = nombre;
     }
 
     public void cambiarBanda(Banda banda) {
+        if (banda == null) {
+            throw new OperacionNoPermitidaException("La banda es obligatoria para asignar un asaltante.");
+        }
+        if (!banda.isActivo()) {
+            throw new BandaInactivaException();
+        }
         this.banda = banda;
     }
 

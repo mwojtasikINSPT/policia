@@ -32,8 +32,8 @@ public class UsuarioController {
 
     @GetMapping
     @PreAuthorize("hasAnyAuthority('LECTURA_USUARIO', 'LECTURA_DATOS_PROPIOS_USUARIO')")
-    public ResponseEntity<List<UsuarioDTO>> listar(@RequestParam(required = false) Boolean activo, Authentication authentication) {
-        return ResponseEntity.ok(usuarioService.listarAutorizados(activo, authentication));
+    public ResponseEntity<List<UsuarioDTO>> listar(Authentication authentication) {
+        return ResponseEntity.ok(usuarioService.listarAutorizados(null, authentication));
     }
 
     @GetMapping("/{codigo}")

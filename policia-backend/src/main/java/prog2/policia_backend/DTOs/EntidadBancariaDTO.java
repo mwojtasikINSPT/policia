@@ -1,6 +1,7 @@
 package prog2.policia_backend.DTOs;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -9,6 +10,7 @@ import java.time.LocalDateTime;
 
 import prog2.policia_backend.enums.MotivoBajaEntidadBancaria;
 import prog2.policia_backend.validations.OnCreate;
+import prog2.policia_backend.validations.OnUpdate;
 
 @Data
 @NoArgsConstructor
@@ -18,10 +20,12 @@ public class EntidadBancariaDTO {
     private Long id;
 
     @NotBlank(groups = {OnCreate.class})
+    @Pattern(regexp = ".*\\S.*", groups = OnUpdate.class)
     private String domicilioCentral;
     private String codigo;
 
     @NotBlank(groups = {OnCreate.class})
+    @Pattern(regexp = ".*\\S.*", groups = OnUpdate.class)
     private String nombre;
 
     private MotivoBajaEntidadBancaria motivoBaja;

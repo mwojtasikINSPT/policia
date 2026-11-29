@@ -14,14 +14,19 @@ import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 
 import lombok.Getter;
+import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 import prog2.policia_backend.enums.MotivoBajaEntidadBancaria;
+import prog2.policia_backend.exceptions.EntidadYaActivaException;
+import prog2.policia_backend.exceptions.EntidadYaInactivaException;
+import prog2.policia_backend.exceptions.MotivoBajaObligatorioException;
+import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 
 //Cada EB tiene varias sucursales
 @Entity
 @Getter
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class EntidadBancaria extends EntidadAuditable {
 
     @Id
@@ -42,33 +47,58 @@ public class EntidadBancaria extends EntidadAuditable {
     private MotivoBajaEntidadBancaria motivoBaja;
 
     public EntidadBancaria(String nombre, String domicilioCentral) {
-        this.nombre = nombre;
-        this.domicilioCentral = domicilioCentral;
+        cambiarNombre(nombre);
+        cambiarDomicilioCentral(domicilioCentral);
     }
 
     public List<Sucursal> getSucursales() {
         return Collections.unmodifiableList(sucursales);
     }
 
+    public void validarPuedeDarseDeBaja(MotivoBajaEntidadBancaria motivo) {
+        if (!activo) {
+            throw new EntidadYaInactivaException();
+        }
+        if (motivo == null) {
+            throw new MotivoBajaObligatorioException();
+        }
+    }
+
     public void darDeBaja(MotivoBajaEntidadBancaria motivo) {
+        validarPuedeDarseDeBaja(motivo);
         this.activo = false;
         this.motivoBaja = motivo;
     }
 
     public void reactivar() {
+        if (activo) {
+            throw new EntidadYaActivaException();
+        }
         this.activo = true;
         this.motivoBaja = null;
     }
 
     public void cambiarNombre(String nombre) {
+        if (nombre == null || nombre.isBlank()) {
+            throw new OperacionNoPermitidaException("El nombre de la entidad bancaria es obligatorio");
+        }
         this.nombre = nombre;
     }
 
     public void cambiarDomicilioCentral(String domicilio) {
+        if (domicilio == null || domicilio.isBlank()) {
+            throw new OperacionNoPermitidaException("El domicilio central de la entidad bancaria es obligatorio");
+        }
         this.domicilioCentral = domicilio;
     }
 
     public void asignarCodigo(String codigo) {
+        if (codigo == null || codigo.isBlank()) {
+            throw new OperacionNoPermitidaException("El código de la entidad bancaria es obligatorio.");
+        }
+        if (this.codigo != null && !this.codigo.equals(codigo)) {
+            throw new OperacionNoPermitidaException("El código definitivo no puede modificarse.");
+        }
         this.codigo = codigo;
     }
 }

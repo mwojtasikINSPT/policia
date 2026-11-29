@@ -67,7 +67,7 @@ class CasoJudicialServiceTest {
     }
 
     private Asaltante crearAsaltante() {
-        Asaltante asaltante = new Asaltante(null, null);
+        Asaltante asaltante = new Asaltante("Juan Perez", null);
         ReflectionTestUtils.setField(asaltante, "id", 1L);
         asaltante.asignarCodigo("ASS00001");
         return asaltante;
@@ -344,7 +344,7 @@ class CasoJudicialServiceTest {
     @Test
     void actualizarCasoInactivo() {
         CasoJudicial caso = crearCaso();
-        caso.actualizarActivo(false);
+        caso.cerrarAutomaticamente(true);
         configurarCasoExistente(caso);
 
         try {
@@ -437,7 +437,7 @@ class CasoJudicialServiceTest {
     @Test
     void eliminarCasoYaInactivo() {
         CasoJudicial caso = crearCaso();
-        caso.actualizarActivo(false);
+        caso.cerrarAutomaticamente(true);
         configurarCasoExistente(caso);
 
         try {
@@ -455,8 +455,7 @@ class CasoJudicialServiceTest {
     @Test
     void reactivarCasoCorrectamente() {
         CasoJudicial caso = crearCaso();
-        caso.actualizarActivo(false);
-        caso.actualizarEstado(EstadoCasoJudicial.CERRADO);
+        caso.cerrarAutomaticamente(true);
         configurarCasoExistente(caso);
 
         CasoJudicialDTO resultado

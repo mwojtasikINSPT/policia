@@ -171,6 +171,7 @@ public class AsaltosView extends VerticalLayout implements BeforeEnterObserver {
         campoAsaltantes.setItemLabelGenerator(asaltante -> asaltante.getCodigo() + " - " + asaltante.getNombre());
         campoAsaltantes.setPlaceholder("Puede quedar sin participantes");
         Set<String> participantesActivosOriginales = new HashSet<>();
+        List<String> participantesFallecidosOriginales = new java.util.ArrayList<>();
         if (!esCreacion) {
             campoFecha.setValue(asalto.getFecha());
             campoFecha.setEnabled(false);
@@ -187,17 +188,18 @@ public class AsaltosView extends VerticalLayout implements BeforeEnterObserver {
             Set<AsaltanteDTO> seleccionActual = new HashSet<>();
             List<String> codigosActuales = asalto.getAsaltantesCodigos();
             if (codigosActuales != null) {
-                for (AsaltanteDTO candidato : asaltantesActivos) {
-                    boolean participa = false;
-                    for (String codigo : codigosActuales) {
+                for (String codigo : codigosActuales) {
+                    boolean estaActivo = false;
+                    for (AsaltanteDTO candidato : asaltantesActivos) {
                         if (codigo.equalsIgnoreCase(candidato.getCodigo())) {
-                            participa = true;
+                            seleccionActual.add(candidato);
+                            participantesActivosOriginales.add(candidato.getCodigo());
+                            estaActivo = true;
                             break;
                         }
                     }
-                    if (participa) {
-                        seleccionActual.add(candidato);
-                        participantesActivosOriginales.add(candidato.getCodigo());
+                    if (!estaActivo) {
+                        participantesFallecidosOriginales.add(codigo);
                     }
                 }
             }
@@ -230,7 +232,12 @@ public class AsaltosView extends VerticalLayout implements BeforeEnterObserver {
             } else {
                 Set<String> seleccionNueva = new HashSet<>(codigosSeleccionados);
                 boolean participantesModificados = !seleccionNueva.equals(participantesActivosOriginales);
-                datos.setAsaltantesCodigos(participantesModificados ? codigosSeleccionados : null);
+                if (participantesModificados) {
+                    codigosSeleccionados.addAll(participantesFallecidosOriginales);
+                    datos.setAsaltantesCodigos(codigosSeleccionados);
+                } else {
+                    datos.setAsaltantesCodigos(null);
+                }
             }
             try {
                 if (esCreacion) {

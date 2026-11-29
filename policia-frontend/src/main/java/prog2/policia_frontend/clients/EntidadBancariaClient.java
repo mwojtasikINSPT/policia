@@ -26,13 +26,13 @@ public class EntidadBancariaClient {
 
     // Consulta entidades bancarias utilizando filtros opcionales.
     public List<EntidadBancariaDTO> listar(Boolean activo) {
-        String ruta = "/entidades-bancarias";
-        if (activo != null) { ruta += "?activo=" + activo; }
-        List<EntidadBancariaDTO> entidades = restClient.get().uri(ruta)
+        List<EntidadBancariaDTO> entidades = restClient.get().uri("/entidades-bancarias")
                 .headers(new java.util.function.Consumer<org.springframework.http.HttpHeaders>() {
                     @Override public void accept(org.springframework.http.HttpHeaders headers) { sesionUsuario.aplicarAutenticacion(headers); }
                 }).retrieve().body(new ParameterizedTypeReference<List<EntidadBancariaDTO>>() {});
-        return entidades == null ? List.of() : entidades;
+        if (entidades == null) return List.of();
+        if (activo == null) return entidades;
+        return entidades.stream().filter(entidad -> activo.equals(entidad.getActivo())).toList();
     }
 
     // Crea una entidad bancaria.

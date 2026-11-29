@@ -3,6 +3,7 @@ package prog2.policia_backend.models;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.AccessLevel;
 import prog2.policia_backend.enums.EstadoParticipacionJudicial;
 import prog2.policia_backend.exceptions.CasoCondenadoSinCarcelException;
 import prog2.policia_backend.exceptions.CasoSentenciadoException;
@@ -13,7 +14,7 @@ import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 //Clase para registrar el resultado individual de un asaltante dentro de un caso
 @Entity
 @Getter
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(uniqueConstraints = {
         @UniqueConstraint(columnNames = { "caso_judicial_id", "asaltante_id" })
 })

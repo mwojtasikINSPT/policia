@@ -10,6 +10,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
 import lombok.Getter;
+import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import prog2.policia_backend.validations.OnCreate;
 import prog2.policia_backend.enums.Entidad;
@@ -20,7 +21,7 @@ import prog2.policia_backend.exceptions.RolYaInactivoException;
 
 @Entity
 @Getter
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Rol extends EntidadAuditable {
 
     @Id
@@ -68,6 +69,12 @@ public class Rol extends EntidadAuditable {
     }
 
     public void asignarCodigo(String codigo) {
+        if (codigo == null || codigo.isBlank()) {
+            throw new OperacionNoPermitidaException("El código del rol es obligatorio.");
+        }
+        if (this.codigo != null && !this.codigo.equals(codigo)) {
+            throw new OperacionNoPermitidaException("El código definitivo no puede modificarse.");
+        }
         this.codigo = codigo;
     }
 

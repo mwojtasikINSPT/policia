@@ -7,14 +7,18 @@ import java.util.List;
 import java.util.Collections;
 import java.util.Iterator;
 import prog2.policia_backend.exceptions.AsaltanteDuplicadoException;
+import prog2.policia_backend.exceptions.AsaltanteConCasoJudicialException;
+import prog2.policia_backend.exceptions.FechaFuturaException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
+import prog2.policia_backend.exceptions.PersonaInactivaException;
 import lombok.Getter;
+import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 // Un Asalto puede tener varios Asaltantes y tiene una Sucursal
 @Entity
 @Getter
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Asalto extends EntidadAuditable {
 
     @Id
@@ -40,11 +44,11 @@ public class Asalto extends EntidadAuditable {
     private CasoJudicial casoJudicial;
 
     public Asalto(LocalDate fecha, Sucursal sucursal, List<Asaltante> asaltantes) {
-        this.fecha = fecha;
-        this.sucursal = sucursal;
         if (asaltantes == null) {
             throw new OperacionNoPermitidaException("La lista de asaltantes es obligatoria.");
         }
+        cambiarFecha(fecha);
+        cambiarSucursal(sucursal);
         for (Asaltante asaltante : asaltantes) {
             agregarAsaltante(asaltante);
         }
@@ -55,10 +59,32 @@ public class Asalto extends EntidadAuditable {
     }
 
     public void asignarCodigo(String codigo) {
+        if (codigo == null || codigo.isBlank()) {
+            throw new OperacionNoPermitidaException("El código del asalto es obligatorio.");
+        }
+        if (this.codigo != null && !this.codigo.equals(codigo)) {
+            throw new OperacionNoPermitidaException("El código definitivo no puede modificarse.");
+        }
         this.codigo = codigo;
     }
 
+    private void cambiarFecha(LocalDate fecha) {
+        if (fecha == null) {
+            throw new OperacionNoPermitidaException("La fecha del asalto es obligatoria.");
+        }
+        if (fecha.isAfter(LocalDate.now())) {
+            throw new FechaFuturaException();
+        }
+        this.fecha = fecha;
+    }
+
     public void cambiarSucursal(Sucursal sucursal) {
+        if (sucursal == null) {
+            throw new OperacionNoPermitidaException("La sucursal del asalto es obligatoria.");
+        }
+        if (casoJudicial != null) {
+            throw new OperacionNoPermitidaException("No se puede cambiar la sucursal de un asalto con caso judicial.");
+        }
         this.sucursal = sucursal;
     }
 
@@ -71,10 +97,16 @@ public class Asalto extends EntidadAuditable {
                 throw new AsaltanteDuplicadoException();
             }
         }
+        if (!asaltante.isActivo()) {
+            throw new PersonaInactivaException();
+        }
         this.asaltantes.add(asaltante);
     }
 
     public void quitarAsaltante(Asaltante asaltante) {
+        if (casoJudicial != null) {
+            throw new AsaltanteConCasoJudicialException();
+        }
         Iterator<Asaltante> iterator = asaltantes.iterator();
         while (iterator.hasNext()) {
             if (esMismoAsaltante(iterator.next(), asaltante)) {

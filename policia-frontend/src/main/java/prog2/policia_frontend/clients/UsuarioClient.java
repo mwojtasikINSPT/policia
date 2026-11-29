@@ -31,13 +31,13 @@ public class UsuarioClient {
 
     // Consulta los usuarios autorizados; el estado se conserva para formularios.
     public List<UsuarioDTO> listar(Boolean activo) {
-        String ruta = "/usuarios";
-        if (activo != null) { ruta += "?activo=" + activo; }
-        List<UsuarioDTO> usuarios = restClient.get().uri(ruta)
+        List<UsuarioDTO> usuarios = restClient.get().uri("/usuarios")
                 .headers(new java.util.function.Consumer<org.springframework.http.HttpHeaders>() {
                     @Override public void accept(org.springframework.http.HttpHeaders headers) { sesionUsuario.aplicarAutenticacion(headers); }
                 }).retrieve().body(new ParameterizedTypeReference<List<UsuarioDTO>>() {});
-        return usuarios == null ? List.of() : usuarios;
+        if (usuarios == null) return List.of();
+        if (activo == null) return usuarios;
+        return usuarios.stream().filter(usuario -> activo.equals(usuario.getActivo())).toList();
     }
 
     // Realiza la baja lógica del usuario, conservándolo como inactivo.

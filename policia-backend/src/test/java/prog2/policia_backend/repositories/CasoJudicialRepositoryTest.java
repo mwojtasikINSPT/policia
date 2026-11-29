@@ -246,7 +246,7 @@ class CasoJudicialRepositoryTest {
 
     @Test
     void desactivarCasoCorrectamente() {
-        caso.actualizarActivo(false);
+        caso.cerrarAutomaticamente(true);
         casoJudicialRepository.saveAndFlush(caso);
 
         CasoJudicial resultado = recargarCaso();
@@ -256,10 +256,10 @@ class CasoJudicialRepositoryTest {
 
     @Test
     void reactivarCasoCorrectamente() {
-        caso.actualizarActivo(false);
+        caso.cerrarAutomaticamente(true);
         casoJudicialRepository.saveAndFlush(caso);
 
-        caso.actualizarActivo(true);
+        caso.reabrirPorApelacion("Apelación de prueba");
         casoJudicialRepository.saveAndFlush(caso);
 
         assertTrue(recargarCaso().isActivo());

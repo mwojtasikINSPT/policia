@@ -29,6 +29,8 @@ public interface ContratoVigilanciaRepository extends JpaRepository<ContratoVigi
         // Obtiene los contratos activos de una sucursal cuya fecha todavía es futura.
         List<ContratoVigilancia> findBySucursal_IdAndFechaAfterAndActivoTrue(Long sucursalId, LocalDate fecha);
 
+        List<ContratoVigilancia> findBySucursal_IdAndFechaGreaterThanEqualAndActivoTrue(Long sucursalId, LocalDate fecha);
+
         // Búsqueda por cód
         Optional<ContratoVigilancia> findByCodigo(String codigo);
 

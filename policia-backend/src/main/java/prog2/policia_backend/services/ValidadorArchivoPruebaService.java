@@ -24,6 +24,7 @@ import org.springframework.util.unit.DataSize;
 import org.springframework.web.multipart.MultipartFile;
 import prog2.policia_backend.DTOs.ArchivoPruebaDTO;
 import prog2.policia_backend.exceptions.ArchivoAdjuntoInvalidoException;
+import prog2.policia_backend.models.ArchivoPruebaDefensa;
 
 @Service
 public class ValidadorArchivoPruebaService {
@@ -32,7 +33,7 @@ public class ValidadorArchivoPruebaService {
     private final long maximoBytes;
 
     public ValidadorArchivoPruebaService(@Value("${app.pruebas.archivo.max-size}") String maximo) {
-        this.maximoBytes = DataSize.parse(maximo).toBytes();
+        this.maximoBytes = Math.min(DataSize.parse(maximo).toBytes(), ArchivoPruebaDefensa.MAXIMO_BYTES);
         if (maximoBytes <= 0 || maximoBytes > Integer.MAX_VALUE - 1) {
             throw new IllegalArgumentException("El limite de adjuntos debe ser un numero de bytes positivo valido");
         }

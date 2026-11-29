@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import prog2.policia_backend.validations.OnCreate;
+import prog2.policia_backend.validations.OnUpdate;
+import jakarta.validation.constraints.Pattern;
 
 @Getter
 @Setter
@@ -30,6 +32,7 @@ public class AsaltoDTO {
     private List<String> asaltantesCodigos = new ArrayList<>();
 
     @NotBlank(groups = OnCreate.class)
+    @Pattern(regexp = ".*\\S.*", groups = OnUpdate.class)
     private String sucursalCodigo;
 
     private String codigo;

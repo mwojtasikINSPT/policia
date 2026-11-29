@@ -26,10 +26,8 @@ public class JuezController {
     private final CasoJudicialService casoJudicialService;
 
     @GetMapping
-    public ResponseEntity<List<JuezDTO>> listar(
-            @RequestParam(required = false) Boolean activo) {
-
-        return ResponseEntity.ok(juezService.listar(activo));
+    public ResponseEntity<List<JuezDTO>> listar() {
+        return ResponseEntity.ok(juezService.listar(null));
     }
 
     @GetMapping("/{codigo}")

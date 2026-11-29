@@ -36,13 +36,7 @@ public class RolService {
     private final ContratoVigilanciaRepository contratoVigilanciaRepository;
 
     public List<RolDTO> listar(Boolean activo) {
-        List<Rol> roles;
-
-        if (activo == null) {
-            roles = rolRepository.findAll();
-        } else {
-            roles = rolRepository.findByActivo(activo);
-        }
+        List<Rol> roles = rolRepository.findAll();
 
         List<RolDTO> resultado = new ArrayList<>();
 
@@ -66,10 +60,6 @@ public class RolService {
         }
 
         Rol rol = convertirAEntidad(dto);
-
-        if (rol.getCodigo() == null || rol.getCodigo().isBlank()) {
-            rol.asignarCodigo("ROL_TEMP_" + System.currentTimeMillis());
-        }
 
         rol = rolRepository.save(rol);
         rol.asignarCodigo(GeneradorCodigo.generar("ROL", rol.getId()));
@@ -120,6 +110,7 @@ public class RolService {
         return convertirADTO(rolRepository.save(rol));
     }
 
+    @Transactional
     public RolDTO eliminar(String codigo) {
         Rol rol = obtenerRol(codigo);
 
@@ -133,6 +124,7 @@ public class RolService {
         return convertirADTO(rolRepository.save(rol));
     }
 
+    @Transactional
     public RolDTO reactivar(String codigo) {
         Rol rol = obtenerRol(codigo);
 
@@ -184,8 +176,6 @@ public class RolService {
                 descripcion,
                 habilitadoParaDefensa,
                 habilitadoParaVigilancia);
-
-        rol.asignarCodigo(NormalizadorTexto.normalizarConstante(dto.getCodigo()));
 
         asignarPermisos(rol, dto.getPermisosPorEntidad());
 

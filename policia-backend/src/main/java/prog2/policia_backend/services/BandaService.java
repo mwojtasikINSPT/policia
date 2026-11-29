@@ -27,14 +27,7 @@ public class BandaService {
     private final AsaltanteRepository asaltanteRepository;
 
     public List<BandaDTO> listar(Boolean activo) {
-
-        List<Banda> bandas;
-
-        if (activo == null) {
-            bandas = bandaRepository.findAll();
-        } else {
-            bandas = bandaRepository.findByActivo(activo);
-        }
+        List<Banda> bandas = bandaRepository.findAll();
 
         List<BandaDTO> resultado = new ArrayList<>();
 
@@ -62,6 +55,7 @@ public class BandaService {
         return convertirADTO(banda);
     }
 
+    @Transactional
     public void eliminar(String codigo) {
         Banda banda = obtenerBanda(codigo);
 
@@ -75,6 +69,7 @@ public class BandaService {
         bandaRepository.save(banda);
     }
 
+    @Transactional
     public BandaDTO reactivar(String codigo) {
         Banda banda = obtenerBanda(codigo);
 

@@ -45,12 +45,8 @@ public class RolClient {
      */
     public List<RolDTO> listar(Boolean activo) {
 
-        String endpoint = activo == null
-                ? "/roles"
-                : "/roles?activo=" + activo;
-
         List<RolDTO> roles = restClient.get()
-                .uri(endpoint)
+                .uri("/roles")
                 .headers(
                         sesionUsuario::aplicarAutenticacion
                 )
@@ -64,9 +60,9 @@ public class RolClient {
          * Si el backend no devuelve una lista,
          * entregamos una lista vacía para evitar null.
          */
-        return roles != null
-                ? roles
-                : List.of();
+        if (roles == null) return List.of();
+        if (activo == null) return roles;
+        return roles.stream().filter(rol -> activo.equals(rol.getActivo())).toList();
     }
 
     public RolDTO crear(RolDTO datos) {

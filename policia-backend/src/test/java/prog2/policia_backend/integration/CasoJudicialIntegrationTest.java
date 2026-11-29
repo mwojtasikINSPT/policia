@@ -418,7 +418,7 @@ class CasoJudicialIntegrationTest {
     @WithMockUser(authorities = "ESCRITURA_CASO_JUDICIAL")
     void cerrarCasoReabiertoPorApelacionCorrectamente() throws Exception {
         CasoJudicial caso = crearCaso();
-        caso.cerrarAutomaticamente();
+        caso.cerrarAutomaticamente(true);
         caso.reabrirPorApelacion("Revision de sentencia");
         casoJudicialRepository.saveAndFlush(caso);
 
@@ -448,7 +448,7 @@ class CasoJudicialIntegrationTest {
     @WithMockUser(authorities = "ESCRITURA_CASO_JUDICIAL")
     void impedirBajaDeCasoInactivo() throws Exception {
         CasoJudicial caso = crearCaso();
-        caso.cerrarAutomaticamente();
+        caso.cerrarAutomaticamente(true);
         casoJudicialRepository.saveAndFlush(caso);
 
         mockMvc.perform(patch("/api/casos-judiciales/CJU00001/eliminar"))
@@ -459,7 +459,7 @@ class CasoJudicialIntegrationTest {
     @WithMockUser(authorities = "ESCRITURA_CASO_JUDICIAL")
     void reactivarCasoCorrectamente() throws Exception {
         CasoJudicial caso = crearCaso();
-        caso.cerrarAutomaticamente();
+        caso.cerrarAutomaticamente(true);
         casoJudicialRepository.saveAndFlush(caso);
 
         mockMvc.perform(patch("/api/casos-judiciales/CJU00001/reactivar")
@@ -488,7 +488,7 @@ class CasoJudicialIntegrationTest {
     @WithMockUser(authorities = "ESCRITURA_CASO_JUDICIAL")
     void impedirActualizarCasoInactivo() throws Exception {
         CasoJudicial caso = crearCaso();
-        caso.actualizarActivo(false);
+        caso.cerrarAutomaticamente(true);
         casoJudicialRepository.saveAndFlush(caso);
 
         String json = """
@@ -531,7 +531,7 @@ class CasoJudicialIntegrationTest {
     @WithMockUser(authorities = "ESCRITURA_CASO_JUDICIAL")
     void impedirReaperturaSinMotivo() throws Exception {
         CasoJudicial caso = crearCaso();
-        caso.cerrarAutomaticamente();
+        caso.cerrarAutomaticamente(true);
         casoJudicialRepository.saveAndFlush(caso);
 
         mockMvc.perform(patch("/api/casos-judiciales/CJU00001/reactivar"))
@@ -546,7 +546,7 @@ class CasoJudicialIntegrationTest {
     @WithMockUser(authorities = "ESCRITURA_CASO_JUDICIAL")
     void flujoCompletoReaperturaYCierrePorApelacion() throws Exception {
         CasoJudicial caso = crearCaso();
-        caso.cerrarAutomaticamente();
+        caso.cerrarAutomaticamente(true);
         casoJudicialRepository.saveAndFlush(caso);
 
         mockMvc.perform(patch("/api/casos-judiciales/CJU00001/reactivar")

@@ -31,8 +31,8 @@ public class SucursalController {
     private final AsaltoService asaltoService;
 
     @GetMapping
-    public ResponseEntity<List<SucursalDTO>> listar(@RequestParam(required = false) Boolean activo) {
-        return ResponseEntity.ok(sucursalService.listar(activo));
+    public ResponseEntity<List<SucursalDTO>> listar() {
+        return ResponseEntity.ok(sucursalService.listar(null));
     }
 
     @GetMapping("/{codigo}")
@@ -42,8 +42,7 @@ public class SucursalController {
 
     @GetMapping("/{codigo}/contratos")
     public ResponseEntity<List<ContratoVigilanciaDTO>> listarContratos(@PathVariable String codigo, Authentication authentication) {
-        List<ContratoVigilanciaDTO> contratos = contratoVigilanciaService.listarPorSucursal(codigo);
-        return ResponseEntity.ok(contratoVigilanciaService.filtrarPorPermisos(contratos, authentication));
+        return ResponseEntity.ok(contratoVigilanciaService.listarPorSucursal(codigo, authentication));
     }
 
     @GetMapping("/{codigo}/asaltos")

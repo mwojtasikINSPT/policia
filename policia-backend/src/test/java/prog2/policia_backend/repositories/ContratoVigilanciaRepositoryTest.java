@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.context.TestPropertySource;
 
 import jakarta.persistence.EntityManager;
@@ -82,10 +83,18 @@ class ContratoVigilanciaRepositoryTest {
     private ContratoVigilancia crearContrato(
             String codigo, LocalDate fecha, boolean activo) {
 
-        ContratoVigilancia nuevo = new ContratoVigilancia(fecha, true, vigilante, sucursal);
+        LocalDate fechaValida = fecha.isBefore(LocalDate.now()) ? LocalDate.now() : fecha;
+        ContratoVigilancia nuevo = new ContratoVigilancia(fechaValida, true, vigilante, sucursal);
+        if (fecha.isBefore(LocalDate.now())) {
+            ReflectionTestUtils.setField(nuevo, "fecha", fecha);
+        }
         nuevo.asignarCodigo(codigo);
         if (!activo) {
-            nuevo.darDeBaja(MotivoBajaContrato.CANCELACION);
+            if (fecha.isBefore(LocalDate.now())) {
+                ReflectionTestUtils.setField(nuevo, "activo", false);
+            } else {
+                nuevo.darDeBaja(MotivoBajaContrato.CANCELACION);
+            }
         }
 
         return contratoRepository.saveAndFlush(nuevo);
@@ -246,6 +255,7 @@ class ContratoVigilanciaRepositoryTest {
 
     @Test
     void desactivarContratoCorrectamente() {
+        contrato.cambiarFecha(LocalDate.now().plusDays(1));
         contrato.darDeBaja(MotivoBajaContrato.CANCELACION);
         contratoRepository.saveAndFlush(contrato);
 
@@ -255,7 +265,7 @@ class ContratoVigilanciaRepositoryTest {
 
     @Test
     void desactivarContratosVencidos() {
-        contrato.cambiarFecha(LocalDate.of(2026, 10, 1));
+        ReflectionTestUtils.setField(contrato, "fecha", LocalDate.of(2026, 10, 1));
         contratoRepository.saveAndFlush(contrato);
 
         int modificados
@@ -290,7 +300,7 @@ class ContratoVigilanciaRepositoryTest {
 
     @Test
     void noDesactivarContratosDelDiaActual() {
-        contrato.cambiarFecha(LocalDate.of(2026, 10, 31));
+        ReflectionTestUtils.setField(contrato, "fecha", LocalDate.of(2026, 10, 31));
         contratoRepository.saveAndFlush(contrato);
 
         int modificados
@@ -309,6 +319,7 @@ class ContratoVigilanciaRepositoryTest {
 
     @Test
     void noContarContratosInactivosComoDisponibles() {
+        contrato.cambiarFecha(LocalDate.now().plusDays(1));
         contrato.darDeBaja(MotivoBajaContrato.CANCELACION);
         contratoRepository.saveAndFlush(contrato);
 

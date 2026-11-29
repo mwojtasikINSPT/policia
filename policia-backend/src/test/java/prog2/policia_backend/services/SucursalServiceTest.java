@@ -65,8 +65,10 @@ class SucursalServiceTest {
     }
 
     private ContratoVigilancia crearContrato(Sucursal sucursal) {
+        Rol rol = new Rol("VIGILANTE", "VIG", null, false, true);
+        Usuario vigilante = new Usuario("Juan Perez", LocalDate.now().minusYears(30), rol);
         ContratoVigilancia contrato = new ContratoVigilancia(
-                LocalDate.now().plusDays(10), null, null, sucursal);
+                LocalDate.now().plusDays(10), true, vigilante, sucursal);
         ReflectionTestUtils.setField(contrato, "id", 1L);
         contrato.asignarCodigo("CDV00001");
         return contrato;

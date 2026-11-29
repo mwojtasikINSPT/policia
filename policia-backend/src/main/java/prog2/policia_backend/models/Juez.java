@@ -12,18 +12,20 @@ import java.time.LocalDate;
 import java.time.Period;
 
 import lombok.Getter;
+import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.exceptions.FechaFuturaException;
 import prog2.policia_backend.exceptions.MotivoBajaObligatorioException;
+import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.PersonaNoReactivableException;
 import prog2.policia_backend.exceptions.PersonaYaActivaException;
 import prog2.policia_backend.exceptions.PersonaYaInactivaException;
 
 @Entity
 @Getter
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Juez extends EntidadAuditable {
 
     @Id
@@ -40,7 +42,7 @@ public class Juez extends EntidadAuditable {
     private MotivoBajaPersona motivoBaja;
 
     public Juez(String nombre, LocalDate juezDesde) {
-        this.nombre = nombre;
+        cambiarNombre(nombre);
         cambiarJuezDesde(juezDesde);
     }
 
@@ -69,11 +71,17 @@ public class Juez extends EntidadAuditable {
     }
 
     public void cambiarNombre(String nombre) {
+        if (nombre == null || nombre.isBlank()) {
+            throw new OperacionNoPermitidaException("El nombre del juez es obligatorio.");
+        }
         this.nombre = nombre;
     }
 
     public void cambiarJuezDesde(LocalDate fecha) {
-        if (fecha != null && fecha.isAfter(LocalDate.now())) {
+        if (fecha == null) {
+            throw new OperacionNoPermitidaException("La fecha de inicio del juez es obligatoria.");
+        }
+        if (fecha.isAfter(LocalDate.now())) {
             throw new FechaFuturaException();
         }
 
@@ -81,6 +89,12 @@ public class Juez extends EntidadAuditable {
     }
 
     public void asignarCodigo(String codigo) {
+        if (codigo == null || codigo.isBlank()) {
+            throw new OperacionNoPermitidaException("El código del juez es obligatorio.");
+        }
+        if (this.codigo != null && !this.codigo.equals(codigo)) {
+            throw new OperacionNoPermitidaException("El código definitivo no puede modificarse.");
+        }
         this.codigo = codigo;
     }
 

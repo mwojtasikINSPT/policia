@@ -49,7 +49,7 @@ class UsuarioEscrituraControllerTest {
         Set<RolPermisoEntidad> relaciones = new HashSet<>();
 
         for (Permiso permiso : permisos) {
-            RolPermisoEntidad relacion = new RolPermisoEntidad(new Rol(), permiso, Entidad.USUARIO);
+            RolPermisoEntidad relacion = new RolPermisoEntidad(new Rol("TEST", "TES", null, false, false), permiso, Entidad.USUARIO);
             relaciones.add(relacion);
         }
 

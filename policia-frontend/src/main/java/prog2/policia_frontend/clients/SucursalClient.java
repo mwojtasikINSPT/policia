@@ -26,12 +26,8 @@ public class SucursalClient {
 
     // El estado se conserva para los selectores de otras funcionalidades.
     public List<SucursalDTO> listar(Boolean activo) {
-        String ruta = "/sucursales";
-        if (activo != null) {
-            ruta += "?activo=" + activo;
-        }
         List<SucursalDTO> sucursales = restClient.get()
-                .uri(ruta)
+                .uri("/sucursales")
                 .headers(new java.util.function.Consumer<org.springframework.http.HttpHeaders>() {
                     @Override
                     public void accept(org.springframework.http.HttpHeaders headers) {
@@ -41,7 +37,9 @@ public class SucursalClient {
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<SucursalDTO>>() {});
 
-        return sucursales != null ? sucursales : List.of();
+        if (sucursales == null) return List.of();
+        if (activo == null) return sucursales;
+        return sucursales.stream().filter(sucursal -> activo.equals(sucursal.getActivo())).toList();
     }
 
     // Crea una sucursal.

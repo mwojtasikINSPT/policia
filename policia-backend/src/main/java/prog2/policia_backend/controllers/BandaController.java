@@ -21,8 +21,8 @@ public class BandaController {
     private final BandaService bandaService;
 
     @GetMapping
-    public ResponseEntity<List<BandaDTO>> listar(@RequestParam(required = false) Boolean activo) {
-        return ResponseEntity.ok(bandaService.listar(activo));
+    public ResponseEntity<List<BandaDTO>> listar() {
+        return ResponseEntity.ok(bandaService.listar(null));
     }
 
     @GetMapping("/{codigo}")

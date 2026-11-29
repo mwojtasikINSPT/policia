@@ -11,6 +11,7 @@ import jakarta.persistence.OneToOne;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import org.hibernate.annotations.Immutable;
 
 /** Tabla separada: consultar una prueba nunca carga implicitamente su binario. */
@@ -19,6 +20,8 @@ import org.hibernate.annotations.Immutable;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ArchivoPruebaDefensa extends EntidadAuditable {
+    public static final long MAXIMO_BYTES = 2097152L;
+
     @Id
     private Long id;
 
@@ -41,6 +44,15 @@ public class ArchivoPruebaDefensa extends EntidadAuditable {
     private byte[] contenido;
 
     public ArchivoPruebaDefensa(PruebaDefensa prueba, String nombreOriginal, String tipoContenido, byte[] contenido) {
+        if (prueba == null || nombreOriginal == null || nombreOriginal.isBlank()
+                || tipoContenido == null || tipoContenido.isBlank()
+                || contenido == null || contenido.length == 0) {
+            throw new OperacionNoPermitidaException(
+                    "La prueba, los metadatos y el contenido del archivo son obligatorios.");
+        }
+        if (contenido.length > MAXIMO_BYTES) {
+            throw new OperacionNoPermitidaException("El archivo excede el tamaño máximo permitido.");
+        }
         this.prueba = prueba;
         this.nombreOriginal = nombreOriginal;
         this.tipoContenido = tipoContenido;

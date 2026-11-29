@@ -11,8 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import prog2.policia_backend.DTOs.CasoJudicialDTO;
 import prog2.policia_backend.DTOs.SentenciaAsaltanteDTO;
-import prog2.policia_backend.enums.EstadoCasoJudicial;
-import prog2.policia_backend.enums.EstadoParticipacionJudicial;
 import prog2.policia_backend.exceptions.AsaltanteNoParticipaEnAsaltoException;
 import prog2.policia_backend.exceptions.CasoJudicialYaExistenteException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
@@ -65,7 +63,7 @@ public class CasoJudicialService {
             throw new CasoJudicialYaExistenteException();
         }
 
-        if (asalto.getAsaltantes() == null || asalto.getAsaltantes().isEmpty()) {
+        if (asalto.getAsaltantes().isEmpty()) {
             throw new OperacionNoPermitidaException("El asalto debe tener al menos un asaltante");
         }
 
@@ -95,9 +93,7 @@ public class CasoJudicialService {
     public CasoJudicialDTO actualizar(String codigo, CasoJudicialDTO dto) {
         CasoJudicial caso = obtenerCaso(codigo);
 
-        if (!caso.isActivo()) {
-            throw new OperacionNoPermitidaException("El caso judicial está inactivo");
-        }
+        caso.validarActivo();
 
         if (dto.getJuezCodigo() != null && !dto.getJuezCodigo().isBlank()) {
             Juez juez = obtenerJuezActivo(dto.getJuezCodigo());
@@ -136,29 +132,13 @@ public class CasoJudicialService {
     @Transactional
     public void eliminar(String codigo) {
         CasoJudicial caso = obtenerCaso(codigo);
-
-        if (caso.getEstado() != EstadoCasoJudicial.REABIERTO_POR_APELACION) {
-            throw new OperacionNoPermitidaException("Solo se puede cerrar manualmente un caso reabierto por apelación");
-        }
-
-        caso.actualizarActivo(false);
-        caso.actualizarEstado(EstadoCasoJudicial.CERRADO);
-
+        caso.cerrarManualmente();
         casoJudicialRepository.save(caso);
     }
 
     @Transactional
     public CasoJudicialDTO reactivar(String codigo, String motivo) {
         CasoJudicial caso = obtenerCaso(codigo);
-
-        if (caso.getEstado() != EstadoCasoJudicial.CERRADO) {
-            throw new OperacionNoPermitidaException("Solo se pueden reabrir casos cerrados");
-        }
-
-        if (motivo == null || motivo.isBlank()) {
-            throw new OperacionNoPermitidaException("Debe indicar el motivo de la apelación");
-        }
-
         caso.reabrirPorApelacion(motivo);
 
         return convertirADTO(casoJudicialRepository.save(caso));
@@ -251,9 +231,7 @@ public class CasoJudicialService {
         CasoJudicial caso = obtenerCaso(casoCodigo);
         Asaltante asaltante = obtenerAsaltante(asaltanteCodigo);
 
-        if (!caso.isActivo()) {
-            throw new OperacionNoPermitidaException("El caso judicial está inactivo");
-        }
+        caso.validarActivo();
 
         boolean participa = false;
 
@@ -287,9 +265,7 @@ public class CasoJudicialService {
         CasoJudicial caso = obtenerCaso(casoCodigo);
         Asaltante asaltante = obtenerAsaltante(asaltanteCodigo);
 
-        if (!caso.isActivo()) {
-            throw new OperacionNoPermitidaException("El caso judicial está inactivo");
-        }
+        caso.validarActivo();
 
         Optional<SentenciaAsaltante> resultado = sentenciaAsaltanteRepository.findByCasoJudicial_IdAndAsaltante_Id(caso.getId(), asaltante.getId());
 
@@ -323,6 +299,8 @@ public class CasoJudicialService {
         for (SentenciaAsaltante sentencia : sentencias) {
             SentenciaAsaltanteDTO dto = new SentenciaAsaltanteDTO();
             dto.setAsaltanteCodigo(sentencia.getAsaltante().getCodigo());
+            dto.setCasoCodigo(sentencia.getCasoJudicial().getCodigo());
+            dto.setEstado(sentencia.getEstado());
             dto.setSentenciado(sentencia.isSentenciado());
             dto.setCondenado(sentencia.isSentenciado() ? sentencia.isCondenado() : null);
             dto.setTiempoCarcel(sentencia.isSentenciado() ? sentencia.getTiempoCarcel() : null);
@@ -347,24 +325,7 @@ public class CasoJudicialService {
             return;
         }
 
-        boolean todosResueltos = true;
-        boolean todosSentenciados = true;
-
-        for (SentenciaAsaltante participacion : participaciones) {
-            if (participacion.getEstado() == EstadoParticipacionJudicial.PENDIENTE) {
-                todosResueltos = false;
-            }
-
-            if (!participacion.isSentenciado()) {
-                todosSentenciados = false;
-            }
-        }
-
-        caso.actualizarEstadoSentenciado(todosSentenciados);
-
-        if (todosResueltos) {
-            caso.cerrarAutomaticamente();
-        }
+        caso.actualizarEstadoPorParticipaciones(participaciones);
 
         casoJudicialRepository.save(caso);
     }

@@ -30,14 +30,7 @@ public class AsaltanteService {
     private final CasoJudicialService casoJudicialService;
 
     public List<AsaltanteDTO> listar(Boolean activo) {
-
-        List<Asaltante> asaltantes;
-
-        if (activo == null) {
-            asaltantes = asaltanteRepository.findAll();
-        } else {
-            asaltantes = asaltanteRepository.findByActivo(activo);
-        }
+        List<Asaltante> asaltantes = asaltanteRepository.findAll();
 
         List<AsaltanteDTO> resultado = new java.util.ArrayList<>();
 
@@ -65,6 +58,7 @@ public class AsaltanteService {
         return convertirADTO(asaltante);
     }
 
+    @Transactional
     public AsaltanteDTO actualizar(String codigo, AsaltanteDTO dto) {
 
         Asaltante asaltante = obtenerAsaltante(codigo);

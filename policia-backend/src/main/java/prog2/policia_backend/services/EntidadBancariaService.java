@@ -12,9 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 import prog2.policia_backend.DTOs.EntidadBancariaDTO;
 import prog2.policia_backend.exceptions.EntidadBancariaConSucursalesException;
 import prog2.policia_backend.exceptions.EntidadInactivaException;
-import prog2.policia_backend.exceptions.EntidadYaActivaException;
-import prog2.policia_backend.exceptions.EntidadYaInactivaException;
-import prog2.policia_backend.exceptions.MotivoBajaObligatorioException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.EntidadBancaria;
@@ -31,14 +28,7 @@ public class EntidadBancariaService {
     private final SucursalRepository sucursalRepository;
 
     public List<EntidadBancariaDTO> listar(Boolean activo) {
-
-        List<EntidadBancaria> entidades;
-
-        if (activo == null) {
-            entidades = entidadBancariaRepository.findAll();
-        } else {
-            entidades = entidadBancariaRepository.findByActivo(activo);
-        }
+        List<EntidadBancaria> entidades = entidadBancariaRepository.findAll();
 
         List<EntidadBancariaDTO> resultado = new ArrayList<>();
 
@@ -70,6 +60,7 @@ public class EntidadBancariaService {
         return convertirADTO(entidad);
     }
 
+    @Transactional
     public EntidadBancariaDTO actualizar(String codigo, EntidadBancariaDTO dto) {
 
         EntidadBancaria entidad = obtenerEntidad(codigo);
@@ -95,16 +86,12 @@ public class EntidadBancariaService {
     }
 
     // EB con SUC activa no se puede eliminar
+    @Transactional
     public void eliminar(String codigo, EntidadBancariaDTO dto) {
 
         EntidadBancaria entidadBancaria = obtenerEntidad(codigo);
 
-        if (!entidadBancaria.isActivo()) {
-            throw new EntidadYaInactivaException();
-        }
-        if (dto.getMotivoBaja() == null) {
-            throw new MotivoBajaObligatorioException();
-        }
+        entidadBancaria.validarPuedeDarseDeBaja(dto.getMotivoBaja());
         if (sucursalRepository.existsByEntidadBancaria_IdAndActivoTrue(entidadBancaria.getId())) {
             throw new EntidadBancariaConSucursalesException();
         }
@@ -113,13 +100,10 @@ public class EntidadBancariaService {
         entidadBancariaRepository.save(entidadBancaria);
     }
 
+    @Transactional
     public EntidadBancariaDTO reactivar(String codigo) {
 
         EntidadBancaria entidadBancaria = obtenerEntidad(codigo);
-
-        if (entidadBancaria.isActivo()) {
-            throw new EntidadYaActivaException();
-        }
 
         entidadBancaria.reactivar();
 

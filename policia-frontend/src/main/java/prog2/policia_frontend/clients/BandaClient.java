@@ -26,19 +26,15 @@ public class BandaClient {
     // Consulta las bandas, opcionalmente filtradas por estado.
     public List<BandaDTO> listar(Boolean activo) {
         List<BandaDTO> bandas = restClient.get()
-                .uri(constructor -> {
-                    constructor.path("/bandas");
-                    if (activo != null) {
-                        constructor.queryParam("activo", activo);
-                    }
-                    return constructor.build();
-                })
+                .uri("/bandas")
                 .headers(sesionUsuario::aplicarAutenticacion)
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<BandaDTO>>() {
                 });
 
-        return bandas != null ? bandas : List.of();
+        if (bandas == null) return List.of();
+        if (activo == null) return bandas;
+        return bandas.stream().filter(banda -> activo.equals(banda.getActivo())).toList();
     }
 
     // Crea una banda sin datos; el backend genera su código automáticamente.

@@ -31,14 +31,7 @@ public class SucursalService {
     private final ContratoVigilanciaRepository contratoVigilanciaRepository;
 
     public List<SucursalDTO> listar(Boolean activo) {
-
-        List<Sucursal> sucursales;
-
-        if (activo == null) {
-            sucursales = sucursalRepository.findAll();
-        } else {
-            sucursales = sucursalRepository.findByActivo(activo);
-        }
+        List<Sucursal> sucursales = sucursalRepository.findAll();
 
         List<SucursalDTO> resultado = new ArrayList<>();
 
@@ -81,6 +74,7 @@ public class SucursalService {
         return convertirADTO(sucursal);
     }
 
+    @Transactional
     public SucursalDTO actualizar(String codigo, SucursalDTO dto) {
 
         Sucursal sucursal = obtenerSucursal(codigo);
@@ -110,7 +104,7 @@ public class SucursalService {
         sucursal.validarPuedeCerrarse(dto.getMotivoCierre());
 
         List<ContratoVigilancia> contratosFuturos = contratoVigilanciaRepository
-                .findBySucursal_IdAndFechaAfterAndActivoTrue(sucursal.getId(), LocalDate.now());
+                .findBySucursal_IdAndFechaGreaterThanEqualAndActivoTrue(sucursal.getId(), LocalDate.now());
 
         for (ContratoVigilancia contrato : contratosFuturos) {
             contrato.darDeBaja(MotivoBajaContrato.CIERRE_SUCURSAL);
@@ -122,10 +116,12 @@ public class SucursalService {
         sucursalRepository.save(sucursal);
     }
 
+    @Transactional
     public SucursalDTO reactivar(String codigo) {
-
         Sucursal sucursal = obtenerSucursal(codigo);
-
+        if (!sucursal.getEntidadBancaria().isActivo()) {
+            throw new EntidadInactivaException();
+        }
         sucursal.reactivar();
 
         return convertirADTO(sucursalRepository.save(sucursal));

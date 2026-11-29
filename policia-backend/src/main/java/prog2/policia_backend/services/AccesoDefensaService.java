@@ -84,7 +84,10 @@ public class AccesoDefensaService {
     @Transactional
     public SentenciaAsaltante obtenerParticipacionParaPresentacion(String codigo, String casoCodigo) {
         Asaltante defendido = obtenerDefendidoAutorizado(codigo, true);
-        exigirPermisosJudiciales();
+        Authentication autenticacion = SecurityContextHolder.getContext().getAuthentication();
+        if (!autorizadorPermisos.puedeEscribir(autenticacion, Entidad.PRUEBA_DEFENSA)) {
+            throw new AccesoDefensaDenegadoException("No tiene permiso de escritura para presentar pruebas");
+        }
         return obtenerParticipacion(defendido, casoCodigo, true);
     }
 

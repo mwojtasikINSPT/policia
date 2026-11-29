@@ -16,10 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 import prog2.policia_backend.DTOs.ContratoVigilanciaDTO;
 import prog2.policia_backend.DTOs.UsuarioDTO;
 import prog2.policia_backend.enums.Entidad;
-import prog2.policia_backend.exceptions.ContratoVigilanciaCumplidoException;
 import prog2.policia_backend.exceptions.ContratoVigilanciaDuplicadoException;
 import prog2.policia_backend.exceptions.FechaPasadaException;
-import prog2.policia_backend.exceptions.MotivoBajaObligatorioException;
 import prog2.policia_backend.exceptions.PersonaInactivaException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
@@ -47,7 +45,7 @@ public class ContratoVigilanciaService {
     public List<ContratoVigilanciaDTO> listar(Authentication authentication) {
         if (!autorizadorPermisos.puedeLeerTodo(authentication, Entidad.CONTRATO_VIGILANCIA)) {
             if (autorizadorPermisos.puedeLeerPropios(authentication, Entidad.CONTRATO_VIGILANCIA)) {
-                return listarPorVigilante(authentication.getName());
+                return listarPorVigilante(authentication.getName(), authentication);
             }
             throw new AccessDeniedException("No tiene permisos para consultar contratos");
         }
@@ -60,7 +58,14 @@ public class ContratoVigilanciaService {
         return resultado;
     }
 
-    public ContratoVigilanciaDTO buscarPorCodigo(String codigo) {
+    @Transactional(readOnly = true)
+    public ContratoVigilanciaDTO buscarPorCodigo(String codigo, Authentication authentication) {
+        ContratoVigilancia contrato = obtenerContrato(codigo);
+        validarLecturaContrato(contrato, authentication);
+        return convertirADTO(contrato);
+    }
+
+    ContratoVigilanciaDTO buscarPorCodigo(String codigo) {
         return convertirADTO(obtenerContrato(codigo));
     }
 
@@ -84,12 +89,10 @@ public class ContratoVigilanciaService {
 
         ContratoVigilancia contrato = obtenerContrato(codigo);
 
-        if (!contrato.getActivo()) {
-            throw new ContratoVigilanciaCumplidoException();
-        }
+        contrato.validarModificable();
 
-        if (dto.getFecha() != null && dto.getFecha().isBefore(LocalDate.now())) {
-            throw new FechaPasadaException();
+        if (dto.getFecha() != null) {
+            contrato.validarFecha(dto.getFecha());
         }
 
         LocalDate fecha = dto.getFecha() != null ? dto.getFecha() : contrato.getFecha();
@@ -125,25 +128,19 @@ public class ContratoVigilanciaService {
         return convertirADTO(contratoVigilanciaRepository.save(contrato));
     }
 
+    @Transactional
     public void eliminar(String codigo, ContratoVigilanciaDTO dto) {
 
         ContratoVigilancia contrato = obtenerContrato(codigo);
-
-        if (!contrato.getActivo() || contrato.getFecha().isBefore(LocalDate.now())) {
-            throw new ContratoVigilanciaCumplidoException();
-        }
-
-        if (dto.getMotivoBaja() == null) {
-            throw new MotivoBajaObligatorioException();
-        }
 
         contrato.darDeBaja(dto.getMotivoBaja());
 
         contratoVigilanciaRepository.save(contrato);
     }
 
-    public List<ContratoVigilanciaDTO> listarPorVigilante(String codigo) {
-
+    @Transactional(readOnly = true)
+    public List<ContratoVigilanciaDTO> listarPorVigilante(String codigo, Authentication authentication) {
+        validarLecturaVigilante(codigo, authentication);
         Usuario vigilante = obtenerVigilante(codigo);
 
         List<ContratoVigilancia> contratos = contratoVigilanciaRepository.findByVigilante_Id(vigilante.getId());
@@ -157,18 +154,48 @@ public class ContratoVigilanciaService {
         return resultado;
     }
 
-    public List<ContratoVigilanciaDTO> listarPorSucursal(String codigo) {
-
-        Sucursal sucursal = obtenerSucursal(codigo);
-
-        List<ContratoVigilancia> contratos = contratoVigilanciaRepository.findBySucursal_Id(sucursal.getId());
-
+    List<ContratoVigilanciaDTO> listarPorVigilante(String codigo) {
+        Usuario vigilante = obtenerVigilante(codigo);
+        List<ContratoVigilancia> contratos = contratoVigilanciaRepository.findByVigilante_Id(vigilante.getId());
         List<ContratoVigilanciaDTO> resultado = new ArrayList<>();
-
         for (ContratoVigilancia contrato : contratos) {
             resultado.add(convertirADTO(contrato));
         }
+        return resultado;
+    }
 
+    @Transactional(readOnly = true)
+    public List<ContratoVigilanciaDTO> listarPorSucursal(String codigo, Authentication authentication) {
+        Sucursal sucursal = obtenerSucursal(codigo);
+        List<ContratoVigilanciaDTO> resultado = new ArrayList<>();
+        if (puedeLeerTodo(authentication)) {
+            List<ContratoVigilancia> contratos = contratoVigilanciaRepository.findBySucursal_Id(sucursal.getId());
+            for (ContratoVigilancia contrato : contratos) {
+                resultado.add(convertirADTO(contrato));
+            }
+            return resultado;
+        }
+
+        if (!puedeLeerPropios(authentication)) {
+            throw new AccessDeniedException("No tiene permisos para consultar contratos");
+        }
+        Usuario vigilante = obtenerVigilante(authentication.getName());
+        List<ContratoVigilancia> contratos = contratoVigilanciaRepository.findBySucursal_Id(sucursal.getId());
+        for (ContratoVigilancia contrato : contratos) {
+            if (contrato.getVigilante().getId().equals(vigilante.getId())) {
+                resultado.add(convertirADTO(contrato));
+            }
+        }
+        return resultado;
+    }
+
+    List<ContratoVigilanciaDTO> listarPorSucursal(String codigo) {
+        Sucursal sucursal = obtenerSucursal(codigo);
+        List<ContratoVigilancia> contratos = contratoVigilanciaRepository.findBySucursal_Id(sucursal.getId());
+        List<ContratoVigilanciaDTO> resultado = new ArrayList<>();
+        for (ContratoVigilancia contrato : contratos) {
+            resultado.add(convertirADTO(contrato));
+        }
         return resultado;
     }
 
@@ -291,25 +318,32 @@ public class ContratoVigilanciaService {
         return sucursal;
     }
 
-    public List<ContratoVigilanciaDTO> filtrarPorPermisos(List<ContratoVigilanciaDTO> contratos, Authentication authentication) {
+    private boolean puedeLeerTodo(Authentication authentication) {
+        return autorizadorPermisos.puedeLeerTodo(authentication, Entidad.CONTRATO_VIGILANCIA);
+    }
 
-        if (autorizadorPermisos.puedeLeerTodo(authentication, Entidad.CONTRATO_VIGILANCIA)) {
-            return contratos;
+    private boolean puedeLeerPropios(Authentication authentication) {
+        return autorizadorPermisos.puedeLeerPropios(authentication, Entidad.CONTRATO_VIGILANCIA);
+    }
+
+    private void validarLecturaContrato(ContratoVigilancia contrato, Authentication authentication) {
+        if (puedeLeerTodo(authentication)) {
+            return;
         }
-
-        if (!autorizadorPermisos.puedeLeerPropios(authentication, Entidad.CONTRATO_VIGILANCIA)) {
-            throw new AccessDeniedException("No tiene permisos para consultar contratos");
+        if (!puedeLeerPropios(authentication)
+                || !authentication.getName().equalsIgnoreCase(contrato.getVigilante().getCodigo())) {
+            throw new AccessDeniedException("No tiene permisos para consultar este contrato");
         }
+    }
 
-        List<ContratoVigilanciaDTO> resultado = new ArrayList<>();
-
-        for (ContratoVigilanciaDTO contrato : contratos) {
-            if (authentication.getName().equals(contrato.getVigilanteCodigo())) {
-                resultado.add(contrato);
-            }
+    private void validarLecturaVigilante(String codigo, Authentication authentication) {
+        if (puedeLeerTodo(authentication)) {
+            return;
         }
-
-        return resultado;
+        if (!puedeLeerPropios(authentication)
+                || !authentication.getName().equalsIgnoreCase(codigo)) {
+            throw new AccessDeniedException("No tiene permisos para consultar contratos de este vigilante");
+        }
     }
 
 }

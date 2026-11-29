@@ -15,6 +15,8 @@ import prog2.policia_backend.enums.MotivoBajaEntidadBancaria;
 import prog2.policia_backend.services.EntidadBancariaService;
 import prog2.policia_backend.services.SucursalService;
 import prog2.policia_backend.validations.OnCreate;
+import prog2.policia_backend.validations.OnUpdate;
+import jakarta.validation.groups.Default;
 
 @RestController
 @RequestMapping("/api/entidades-bancarias")
@@ -25,8 +27,8 @@ public class EntidadBancariaController {
     private final SucursalService sucursalService;
 
     @GetMapping
-    public ResponseEntity<List<EntidadBancariaDTO>> listar(@RequestParam(required = false) Boolean activo) {
-        return ResponseEntity.ok(entidadBancariaService.listar(activo));
+    public ResponseEntity<List<EntidadBancariaDTO>> listar() {
+        return ResponseEntity.ok(entidadBancariaService.listar(null));
     }
 
     @GetMapping("/{codigo}")
@@ -45,7 +47,7 @@ public class EntidadBancariaController {
     }
 
     @PutMapping("/{codigo}")
-    public ResponseEntity<EntidadBancariaDTO> actualizar(@PathVariable String codigo, @RequestBody EntidadBancariaDTO dto) {
+    public ResponseEntity<EntidadBancariaDTO> actualizar(@PathVariable String codigo, @Validated({OnUpdate.class, Default.class}) @RequestBody EntidadBancariaDTO dto) {
         return ResponseEntity.ok(entidadBancariaService.actualizar(codigo, dto));
     }
 
