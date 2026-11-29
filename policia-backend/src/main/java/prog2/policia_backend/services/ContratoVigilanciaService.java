@@ -30,6 +30,7 @@ import prog2.policia_backend.repositories.UsuarioRepository;
 import prog2.policia_backend.repositories.RolRepository;
 import prog2.policia_backend.security.AutorizadorPermisos;
 import prog2.policia_backend.utils.GeneradorCodigo;
+import prog2.policia_backend.enums.Habilitacion;
 
 @Service
 @RequiredArgsConstructor
@@ -246,7 +247,8 @@ public class ContratoVigilanciaService {
     private Usuario obtenerVigilanteActivo(String codigo) {
         Usuario vigilante = obtenerVigilante(codigo);
 
-        if (vigilante.getRol() == null || !vigilante.getRol().isHabilitadoParaVigilancia()) {
+        if (vigilante.getRol() == null
+                || !vigilante.getRol().tieneHabilitacion(Habilitacion.VIGILANCIA)) {
             throw new RecursoNoEncontradoException("Vigilante habilitado", codigo);
         }
         if (!vigilante.isActivo() || !Boolean.TRUE.equals(vigilante.getRol().getActivo())) {
@@ -255,7 +257,8 @@ public class ContratoVigilanciaService {
                     "No se puede modificar, la persona está dada de baja");
         }
         // Revalida con bloqueo para coordinar la asignación con el retiro de la habilitación.
-        if (rolRepository.findConBloqueoParaVigilanciaByUsuarioCodigo(codigo).isEmpty()) {
+        if (rolRepository.findConBloqueoParaHabilitacionByUsuarioCodigo(
+                codigo, Habilitacion.VIGILANCIA).isEmpty()) {
             throw new OperacionNoPermitidaException("El vigilante debe tener usuario y rol activos y habilitación para vigilancia.");
         }
 
@@ -288,7 +291,7 @@ public class ContratoVigilanciaService {
             contratoId = obtenerContrato(contratoCodigo).getId();
         }
         List<UsuarioDTO> resultado = new ArrayList<>();
-        for (Usuario vigilante : usuarioRepository.findByActivoTrueAndRol_ActivoTrueAndRol_HabilitadoParaVigilanciaTrue()) {
+        for (Usuario vigilante : usuarioRepository.findDisponiblesPorHabilitacion(Habilitacion.VIGILANCIA)) {
             if (!estaOcupado(vigilante, fecha, contratoId)) {
                 UsuarioDTO dto = new UsuarioDTO();
                 dto.setCodigo(vigilante.getCodigo());

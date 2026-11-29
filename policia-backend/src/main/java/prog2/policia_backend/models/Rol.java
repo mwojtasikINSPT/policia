@@ -14,6 +14,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import prog2.policia_backend.validations.OnCreate;
 import prog2.policia_backend.enums.Entidad;
+import prog2.policia_backend.enums.Habilitacion;
 import prog2.policia_backend.enums.Permiso;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
@@ -42,11 +43,14 @@ public class Rol extends EntidadAuditable {
 
     private Boolean activo = true;
 
-    @Column(nullable = false)
-    private boolean habilitadoParaDefensa;
-
-    @Column(nullable = false)
-    private boolean habilitadoParaVigilancia;
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(
+            name = "rol_habilitacion",
+            joinColumns = @JoinColumn(name = "rol_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "habilitacion", nullable = false)
+    @Getter(AccessLevel.NONE)
+    private Set<Habilitacion> habilitaciones = new HashSet<>();
 
     @OneToMany(mappedBy = "rol")
     private List<Usuario> usuarios = new ArrayList<>();
@@ -58,13 +62,11 @@ public class Rol extends EntidadAuditable {
             String nombre,
             String prefijo,
             String descripcion,
-            boolean habilitadoParaDefensa,
-            boolean habilitadoParaVigilancia) {
+            Set<Habilitacion> habilitaciones) {
         cambiarNombre(nombre);
         cambiarPrefijo(prefijo);
         cambiarDescripcion(descripcion);
-        actualizarHabilitacionDefensa(habilitadoParaDefensa);
-        actualizarHabilitacionVigilancia(habilitadoParaVigilancia);
+        actualizarHabilitaciones(habilitaciones);
     }
 
     public void asignarCodigo(String codigo) {
@@ -95,12 +97,40 @@ public class Rol extends EntidadAuditable {
         this.descripcion = descripcion;
     }
 
-    public void actualizarHabilitacionDefensa(boolean habilitado) {
-        this.habilitadoParaDefensa = habilitado;
+    public Set<Habilitacion> getHabilitaciones() {
+        return Collections.unmodifiableSet(habilitaciones);
     }
 
-    public void actualizarHabilitacionVigilancia(boolean habilitado) {
-        this.habilitadoParaVigilancia = habilitado;
+    public boolean tieneHabilitacion(Habilitacion habilitacion) {
+        validarHabilitacion(habilitacion);
+        return habilitaciones.contains(habilitacion);
+    }
+
+    public void agregarHabilitacion(Habilitacion habilitacion) {
+        validarHabilitacion(habilitacion);
+        habilitaciones.add(habilitacion);
+    }
+
+    public void retirarHabilitacion(Habilitacion habilitacion) {
+        validarHabilitacion(habilitacion);
+        habilitaciones.remove(habilitacion);
+    }
+
+    public void actualizarHabilitaciones(Set<Habilitacion> habilitaciones) {
+        if (habilitaciones == null) {
+            throw new OperacionNoPermitidaException("Las habilitaciones no pueden ser nulas.");
+        }
+        for (Habilitacion habilitacion : habilitaciones) {
+            validarHabilitacion(habilitacion);
+        }
+        this.habilitaciones.clear();
+        this.habilitaciones.addAll(habilitaciones);
+    }
+
+    private void validarHabilitacion(Habilitacion habilitacion) {
+        if (habilitacion == null) {
+            throw new OperacionNoPermitidaException("La habilitación no puede ser nula.");
+        }
     }
 
     public void validarPuedeDarseDeBaja() {

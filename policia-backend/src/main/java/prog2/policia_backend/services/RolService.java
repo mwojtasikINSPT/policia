@@ -17,6 +17,7 @@ import prog2.policia_backend.DTOs.RolPermisoEntidadDTO;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.exceptions.RecursoDuplicadoException;
+import prog2.policia_backend.enums.Habilitacion;
 import prog2.policia_backend.models.Rol;
 import prog2.policia_backend.models.RolPermisoEntidad;
 import prog2.policia_backend.repositories.RolRepository;
@@ -100,11 +101,8 @@ public class RolService {
             rol.cambiarPrefijo(NormalizadorTexto.normalizarConstante(dto.getPrefijo()));
         }
 
-        if (dto.getHabilitadoParaDefensa() != null) {
-            rol.actualizarHabilitacionDefensa(dto.getHabilitadoParaDefensa());
-        }
-        if (dto.getHabilitadoParaVigilancia() != null) {
-            rol.actualizarHabilitacionVigilancia(dto.getHabilitadoParaVigilancia());
+        if (dto.getHabilitaciones() != null) {
+            rol.actualizarHabilitaciones(dto.getHabilitaciones());
         }
 
         return convertirADTO(rolRepository.save(rol));
@@ -142,8 +140,7 @@ public class RolService {
         dto.setNombre(rol.getNombre());
         dto.setDescripcion(rol.getDescripcion());
         dto.setPrefijo(rol.getPrefijo());
-        dto.setHabilitadoParaDefensa(rol.isHabilitadoParaDefensa());
-        dto.setHabilitadoParaVigilancia(rol.isHabilitadoParaVigilancia());
+        dto.setHabilitaciones(rol.getHabilitaciones());
 
         Set<RolPermisoEntidadDTO> permisos = new HashSet<>();
 
@@ -168,14 +165,15 @@ public class RolService {
         String nombre = NormalizadorTexto.normalizarConstante(dto.getNombre());
         String prefijo = NormalizadorTexto.normalizarConstante(dto.getPrefijo());
         String descripcion = NormalizadorTexto.normalizarParaGuardar(dto.getDescripcion());
-        boolean habilitadoParaDefensa = Boolean.TRUE.equals(dto.getHabilitadoParaDefensa());
-        boolean habilitadoParaVigilancia = Boolean.TRUE.equals(dto.getHabilitadoParaVigilancia());
+        Set<Habilitacion> habilitaciones = dto.getHabilitaciones();
+        if (habilitaciones == null) {
+            habilitaciones = new HashSet<>();
+        }
         Rol rol = new Rol(
                 nombre,
                 prefijo,
                 descripcion,
-                habilitadoParaDefensa,
-                habilitadoParaVigilancia);
+                habilitaciones);
 
         asignarPermisos(rol, dto.getPermisosPorEntidad());
 
@@ -205,11 +203,16 @@ public class RolService {
     }
 
     private void validarRetiroHabilitaciones(Rol rol, RolDTO dto) {
-        if (rol.isHabilitadoParaDefensa() && Boolean.FALSE.equals(dto.getHabilitadoParaDefensa())
+        if (dto.getHabilitaciones() == null) {
+            return;
+        }
+        if (rol.tieneHabilitacion(Habilitacion.DEFENSA)
+                && !dto.getHabilitaciones().contains(Habilitacion.DEFENSA)
                 && asaltanteRepository.existsByAbogadoDefensor_Rol_Id(rol.getId())) {
             throw new OperacionNoPermitidaException("No se puede retirar la habilitación de defensa: hay usuarios del rol con defendidos asignados.");
         }
-        if (rol.isHabilitadoParaVigilancia() && Boolean.FALSE.equals(dto.getHabilitadoParaVigilancia())
+        if (rol.tieneHabilitacion(Habilitacion.VIGILANCIA)
+                && !dto.getHabilitaciones().contains(Habilitacion.VIGILANCIA)
                 && contratoVigilanciaRepository.existsByVigilante_Rol_IdAndFechaGreaterThanEqualAndActivoTrue(rol.getId(), LocalDate.now())) {
             throw new OperacionNoPermitidaException("No se puede retirar la habilitación de vigilancia: hay usuarios del rol con contratos activos de hoy o futuros.");
         }

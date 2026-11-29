@@ -61,7 +61,7 @@ class UsuarioServiceTest {
     }
 
     private Rol crearRol(String nombre, String prefijo) {
-        Rol rol = new Rol(nombre, prefijo, null, false, false);
+        Rol rol = new Rol(nombre, prefijo, null, java.util.Set.of());
         ReflectionTestUtils.setField(rol, "id", 1L);
         return rol;
     }

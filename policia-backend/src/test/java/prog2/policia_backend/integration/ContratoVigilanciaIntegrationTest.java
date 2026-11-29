@@ -67,7 +67,8 @@ class ContratoVigilanciaIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        Rol rol = new Rol("VIGILANTE", "VIG", "Rol de vigilancia", false, true);
+        Rol rol = new Rol("VIGILANTE", "VIG", "Rol de vigilancia",
+                java.util.Set.of(prog2.policia_backend.enums.Habilitacion.VIGILANCIA));
         rol.asignarCodigo("ROL00001");
         rol = rolRepository.saveAndFlush(rol);
 

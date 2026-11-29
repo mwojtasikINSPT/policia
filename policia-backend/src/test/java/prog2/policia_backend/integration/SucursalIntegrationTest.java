@@ -136,7 +136,7 @@ class SucursalIntegrationTest {
     @Test
     @WithMockUser(username = "VIG00001", authorities = "LECTURA_DATOS_PROPIOS_CONTRATO_VIGILANCIA")
     void lecturaPropiaEnSucursalSoloDevuelveContratosDelUsuario() throws Exception {
-        Rol rol = new Rol("VIGILANTE", "VIG", null, false, false);
+        Rol rol = new Rol("VIGILANTE", "VIG", null, java.util.Set.of());
         rol = rolRepository.saveAndFlush(rol);
 
         Usuario propio = new Usuario("Uno", LocalDate.now().minusYears(30), rol);

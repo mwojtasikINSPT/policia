@@ -37,7 +37,7 @@ class UsuarioRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        Rol rol = new Rol("Vigilante", "VIG", "Rol de vigilancia", false, false);
+        Rol rol = new Rol("Vigilante", "VIG", "Rol de vigilancia", java.util.Set.of());
         rol.asignarCodigo("ROL00001");
 
         rol = rolRepository.saveAndFlush(rol);

@@ -19,6 +19,7 @@ import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.RolAbogadoInvalidoException;
 import prog2.policia_backend.enums.MotivoBajaPersona;
+import prog2.policia_backend.enums.Habilitacion;
 import prog2.policia_backend.exceptions.MotivoBajaInvalidoException;
 
 @Entity
@@ -118,7 +119,7 @@ public class Asaltante extends EntidadAuditable {
         if (abogado == null) {
             throw new OperacionNoPermitidaException("El abogado defensor es obligatorio para asignarlo.");
         }
-        if (abogado.getRol() == null || !abogado.getRol().isHabilitadoParaDefensa()
+        if (abogado.getRol() == null || !abogado.getRol().tieneHabilitacion(Habilitacion.DEFENSA)
                 || !Boolean.TRUE.equals(abogado.getRol().getActivo())) {
             throw new RolAbogadoInvalidoException();
         }

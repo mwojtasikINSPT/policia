@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import jakarta.persistence.LockModeType;
 
+import prog2.policia_backend.enums.Habilitacion;
 import prog2.policia_backend.models.Rol;
 
 
@@ -25,12 +26,11 @@ public interface RolRepository extends JpaRepository<Rol, Long> {
     Optional<Rol> findConBloqueoByCodigo(String codigo);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select r from Rol r join r.usuarios u where u.codigo = :codigo and u.activo = true and r.activo = true and r.habilitadoParaDefensa = true")
-    Optional<Rol> findConBloqueoParaDefensaByUsuarioCodigo(@Param("codigo") String codigo);
-
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select r from Rol r join r.usuarios u where u.codigo = :codigo and u.activo = true and r.activo = true and r.habilitadoParaVigilancia = true")
-    Optional<Rol> findConBloqueoParaVigilanciaByUsuarioCodigo(@Param("codigo") String codigo);
+    @Query("select r from Rol r join r.usuarios u join r.habilitaciones h " +
+            "where u.codigo = :codigo and u.activo = true and r.activo = true and h = :habilitacion")
+    Optional<Rol> findConBloqueoParaHabilitacionByUsuarioCodigo(
+            @Param("codigo") String codigo,
+            @Param("habilitacion") Habilitacion habilitacion);
 
     boolean existsByCodigo(String codigo);
     

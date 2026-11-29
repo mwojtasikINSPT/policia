@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.HashSet;
 import java.util.Set;
+import prog2.policia_frontend.enums.Habilitacion;
 
 /*
  * Representa en el frontend la información
@@ -18,8 +19,7 @@ public class RolDTO {
     private String nombre;
     private String prefijo;
     private String descripcion;
-    private Boolean habilitadoParaDefensa;
-    private Boolean habilitadoParaVigilancia;
+    private Set<Habilitacion> habilitaciones = new HashSet<>();
     private Set<RolPermisoEntidadDTO> permisosPorEntidad = new HashSet<>();
     private Boolean activo;
 
@@ -66,20 +66,12 @@ public class RolDTO {
         this.descripcion = descripcion;
     }
 
-    public Boolean getHabilitadoParaDefensa() {
-        return habilitadoParaDefensa;
+    public Set<Habilitacion> getHabilitaciones() {
+        return habilitaciones;
     }
 
-    public void setHabilitadoParaDefensa(Boolean habilitadoParaDefensa) {
-        this.habilitadoParaDefensa = habilitadoParaDefensa;
-    }
-
-    public Boolean getHabilitadoParaVigilancia() {
-        return habilitadoParaVigilancia;
-    }
-
-    public void setHabilitadoParaVigilancia(Boolean habilitadoParaVigilancia) {
-        this.habilitadoParaVigilancia = habilitadoParaVigilancia;
+    public void setHabilitaciones(Set<Habilitacion> habilitaciones) {
+        this.habilitaciones = habilitaciones == null ? new HashSet<>() : new HashSet<>(habilitaciones);
     }
 
     public Set<RolPermisoEntidadDTO> getPermisosPorEntidad() {

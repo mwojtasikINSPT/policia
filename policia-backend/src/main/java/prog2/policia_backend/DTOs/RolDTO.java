@@ -17,6 +17,7 @@ import lombok.Setter;
 
 import prog2.policia_backend.validations.OnCreate;
 import prog2.policia_backend.validations.OnUpdate;
+import prog2.policia_backend.enums.Habilitacion;
 
 @Getter
 @Setter
@@ -41,8 +42,7 @@ public class RolDTO {
 
     private String descripcion;
 
-    private Boolean habilitadoParaDefensa;
-    private Boolean habilitadoParaVigilancia;
+    private Set<Habilitacion> habilitaciones;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Boolean activo;

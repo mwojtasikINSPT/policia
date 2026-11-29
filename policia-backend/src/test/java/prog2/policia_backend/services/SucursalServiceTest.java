@@ -65,7 +65,8 @@ class SucursalServiceTest {
     }
 
     private ContratoVigilancia crearContrato(Sucursal sucursal) {
-        Rol rol = new Rol("VIGILANTE", "VIG", null, false, true);
+        Rol rol = new Rol("VIGILANTE", "VIG", null,
+                java.util.Set.of(prog2.policia_backend.enums.Habilitacion.VIGILANCIA));
         Usuario vigilante = new Usuario("Juan Perez", LocalDate.now().minusYears(30), rol);
         ContratoVigilancia contrato = new ContratoVigilancia(
                 LocalDate.now().plusDays(10), true, vigilante, sucursal);

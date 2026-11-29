@@ -11,6 +11,7 @@ import prog2.policia_backend.DTOs.AbogadoDisponibleDTO;
 import prog2.policia_backend.DTOs.ResultadoAsignacionAbogadoDTO;
 import prog2.policia_backend.exceptions.RolAbogadoInvalidoException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
+import prog2.policia_backend.enums.Habilitacion;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Usuario;
 import prog2.policia_backend.repositories.AsaltanteRepository;
@@ -28,7 +29,7 @@ public class AsignacionAbogadoService {
     @Transactional(readOnly = true)
     public List<AbogadoDisponibleDTO> listarDisponibles() {
         List<AbogadoDisponibleDTO> resultado = new ArrayList<>();
-        for (Usuario usuario : usuarioRepository.findByActivoTrueAndRol_ActivoTrueAndRol_HabilitadoParaDefensaTrue()) {
+        for (Usuario usuario : usuarioRepository.findDisponiblesPorHabilitacion(Habilitacion.DEFENSA)) {
             resultado.add(new AbogadoDisponibleDTO(usuario.getCodigo(), usuario.getNombre()));
         }
         return resultado;
@@ -79,7 +80,8 @@ public class AsignacionAbogadoService {
             throw new RecursoNoEncontradoException("Abogado defensor", codigo, "AbogadoNoEncontradoException");
         }
         // La consulta bloqueada valida el estado actual, incluso si el rol ya estaba cargado.
-        if (rolRepository.findConBloqueoParaDefensaByUsuarioCodigo(codigoNormalizado).isEmpty()) {
+        if (rolRepository.findConBloqueoParaHabilitacionByUsuarioCodigo(
+                codigoNormalizado, Habilitacion.DEFENSA).isEmpty()) {
             throw new RolAbogadoInvalidoException();
         }
         return resultado.get();

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import prog2.policia_backend.DTOs.ContratoVigilanciaDTO;
 import prog2.policia_backend.enums.Entidad;
+import prog2.policia_backend.enums.Habilitacion;
 import prog2.policia_backend.enums.MotivoBajaContrato;
 import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.enums.MotivoCierreSucursal;
@@ -43,8 +44,10 @@ class ContratoVigilanciaServiceTest {
         sucursalRepository = mock(SucursalRepository.class);
         autorizadorPermisos = mock(AutorizadorPermisos.class);
         rolRepository = mock(RolRepository.class);
-        when(rolRepository.findConBloqueoParaVigilanciaByUsuarioCodigo(anyString()))
-                .thenReturn(Optional.of(new Rol("VIGILANTE", "VIG", null, false, true)));
+        when(rolRepository.findConBloqueoParaHabilitacionByUsuarioCodigo(
+                anyString(), eq(Habilitacion.VIGILANCIA)))
+                .thenReturn(Optional.of(new Rol("VIGILANTE", "VIG", null,
+                        java.util.Set.of(Habilitacion.VIGILANCIA))));
 
         contratoService = new ContratoVigilanciaService(contratoRepository, usuarioRepository, sucursalRepository, autorizadorPermisos, rolRepository);
     }
@@ -54,7 +57,8 @@ class ContratoVigilanciaServiceTest {
     }
 
     private Usuario crearVigilante(Long id, String codigo) {
-        Rol rol = new Rol("VIGILANTE", "VIG", null, false, true);
+        Rol rol = new Rol("VIGILANTE", "VIG", null,
+                java.util.Set.of(Habilitacion.VIGILANCIA));
         Usuario vigilante = new Usuario(
                 "Juan Perez", LocalDate.now().minusYears(30), rol);
         vigilante.cambiarPassword("encoded");
