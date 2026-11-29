@@ -1,6 +1,5 @@
 package prog2.policia_backend.controllers;
 
-
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.validation.annotation.Validated;
@@ -10,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import prog2.policia_backend.DTOs.RolDTO;
 import prog2.policia_backend.enums.Entidad;
+import prog2.policia_backend.enums.Habilitacion;
 import prog2.policia_backend.services.RolService;
 
 import java.util.List;
@@ -36,12 +36,13 @@ public class RolController {
     }
 
     @PostMapping
-    public ResponseEntity<RolDTO> guardar(@Validated({OnCreate.class, Default.class}) @RequestBody RolDTO rolDTO) {
+    public ResponseEntity<RolDTO> guardar(@Validated({ OnCreate.class, Default.class }) @RequestBody RolDTO rolDTO) {
         return ResponseEntity.status(HttpStatus.CREATED).body(rolService.guardar(rolDTO));
     }
 
     @PutMapping("/{codigo}")
-    public ResponseEntity<RolDTO> actualizar(@PathVariable String codigo, @Validated({OnUpdate.class, Default.class}) @RequestBody RolDTO rolDTO) {
+    public ResponseEntity<RolDTO> actualizar(@PathVariable String codigo,
+            @Validated({ OnUpdate.class, Default.class }) @RequestBody RolDTO rolDTO) {
         return ResponseEntity.ok(rolService.actualizar(codigo, rolDTO));
     }
 
@@ -60,5 +61,10 @@ public class RolController {
     @GetMapping("/entidades")
     public ResponseEntity<List<Entidad>> listarEntidades() {
         return ResponseEntity.ok(List.of(Entidad.values()));
+    }
+
+    @GetMapping("/habilitaciones")
+    public ResponseEntity<List<Habilitacion>> listarHabilitaciones() {
+        return ResponseEntity.ok(List.of(Habilitacion.values()));
     }
 }

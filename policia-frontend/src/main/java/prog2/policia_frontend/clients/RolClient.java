@@ -170,4 +170,16 @@ public class RolClient {
                 .body(String[].class);
         return entidades != null ? List.of(entidades) : List.of();
     }
+
+    public List<String> listarHabilitaciones() {
+    String[] habilitaciones = restClient.get()
+            .uri("/roles/habilitaciones")
+            .headers(sesionUsuario::aplicarAutenticacion)
+            .retrieve()
+            .body(String[].class);
+
+    return habilitaciones != null
+            ? List.of(habilitaciones)
+            : List.of();
+}
 }
