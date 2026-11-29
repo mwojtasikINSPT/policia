@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Banda;
+import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.repositories.AsaltanteRepository;
 import prog2.policia_backend.repositories.BandaRepository;
 
@@ -50,17 +51,16 @@ class BandaIntegrationTest {
     @BeforeEach
     void setUp() {
         banda = new Banda();
-        banda.setCodigo("BAN00001");
-        banda.setActivo(true);
+        banda.asignarCodigo("BAN00001");
         banda = bandaRepository.saveAndFlush(banda);
     }
 
     private Asaltante crearAsaltante(String codigo, boolean activo) {
-        Asaltante asaltante = new Asaltante();
-        asaltante.setCodigo(codigo);
-        asaltante.setNombre("Juan Perez");
-        asaltante.setBanda(banda);
-        asaltante.setActivo(activo);
+        Asaltante asaltante = new Asaltante("Juan Perez", banda);
+        asaltante.asignarCodigo(codigo);
+        if (!activo) {
+            asaltante.darDeBaja(MotivoBajaPersona.FALLECIMIENTO);
+        }
 
         return asaltanteRepository.saveAndFlush(asaltante);
     }
@@ -192,7 +192,7 @@ class BandaIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_BANDA")
     void impedirBajaDeBandaInactiva() throws Exception {
-        banda.setActivo(false);
+        banda.darDeBaja();
         bandaRepository.saveAndFlush(banda);
 
         mockMvc.perform(patch("/api/bandas/BAN00001/baja"))
@@ -202,7 +202,7 @@ class BandaIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_BANDA")
     void reactivarBandaCorrectamente() throws Exception {
-        banda.setActivo(false);
+        banda.darDeBaja();
         bandaRepository.saveAndFlush(banda);
 
         mockMvc.perform(patch("/api/bandas/BAN00001/reactivar"))

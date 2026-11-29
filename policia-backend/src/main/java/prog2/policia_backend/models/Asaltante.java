@@ -11,21 +11,20 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 
-import lombok.AccessLevel;
-import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.RolAbogadoInvalidoException;
 import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.exceptions.AbogadoInactivoException;
+import prog2.policia_backend.exceptions.MotivoBajaAsaltanteInvalidoException;
+import prog2.policia_backend.exceptions.MotivoBajaObligatorioException;
+import prog2.policia_backend.exceptions.PersonaInactivaException;
+import prog2.policia_backend.exceptions.PersonaYaInactivaException;
 
 @Entity
 @Getter
-@Setter
-@EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 public class Asaltante extends EntidadAuditable {
 
@@ -38,7 +37,6 @@ public class Asaltante extends EntidadAuditable {
     private Banda banda;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @Setter(AccessLevel.NONE)
     @JoinColumn(name = "abogado_defensor_id")
     private Usuario abogadoDefensor;
     @Column(unique = true)
@@ -47,6 +45,51 @@ public class Asaltante extends EntidadAuditable {
 
     @Enumerated(EnumType.STRING)
     private MotivoBajaPersona motivoBaja;
+
+    public Asaltante(String nombre, Banda banda) {
+        cambiarNombre(nombre);
+        cambiarBanda(banda);
+    }
+
+    public void asignarCodigo(String codigo) {
+        this.codigo = codigo;
+    }
+
+    public void cambiarNombre(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public void cambiarBanda(Banda banda) {
+        this.banda = banda;
+    }
+
+    public void quitarDeBanda() {
+        this.banda = null;
+    }
+
+    public void validarActivo() {
+        if (!activo) {
+            throw new PersonaInactivaException();
+        }
+    }
+
+    public void validarPuedeDarseDeBaja(MotivoBajaPersona motivo) {
+        if (!activo) {
+            throw new PersonaYaInactivaException();
+        }
+        if (motivo == null) {
+            throw new MotivoBajaObligatorioException();
+        }
+        if (motivo != MotivoBajaPersona.FALLECIMIENTO) {
+            throw new MotivoBajaAsaltanteInvalidoException();
+        }
+    }
+
+    public void darDeBaja(MotivoBajaPersona motivo) {
+        validarPuedeDarseDeBaja(motivo);
+        this.activo = false;
+        this.motivoBaja = motivo;
+    }
 
     public void asignarAbogadoDefensor(Usuario abogado) {
         if (abogado == null) {

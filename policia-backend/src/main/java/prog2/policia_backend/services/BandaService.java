@@ -12,8 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 import prog2.policia_backend.DTOs.AsaltanteDTO;
 import prog2.policia_backend.DTOs.BandaDTO;
 import prog2.policia_backend.exceptions.BandaConMiembrosException;
-import prog2.policia_backend.exceptions.BandaYaActivaException;
-import prog2.policia_backend.exceptions.BandaYaInactivaException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Banda;
@@ -57,8 +55,7 @@ public class BandaService {
 
         banda = bandaRepository.save(banda);
 
-        banda.setCodigo(GeneradorCodigo.generar("BAN", banda.getId()));
-        banda.setActivo(true);
+        banda.asignarCodigo(GeneradorCodigo.generar("BAN", banda.getId()));
 
         banda = bandaRepository.save(banda);
 
@@ -68,26 +65,20 @@ public class BandaService {
     public void eliminar(String codigo) {
         Banda banda = obtenerBanda(codigo);
 
-        if (!banda.isActivo()) {
-            throw new BandaYaInactivaException();
-        }
+        banda.validarPuedeDarseDeBaja();
 
         if (asaltanteRepository.existsByBanda_IdAndActivoTrue(banda.getId())) {
             throw new BandaConMiembrosException();
         }
 
-        banda.setActivo(false);
+        banda.darDeBaja();
         bandaRepository.save(banda);
     }
 
     public BandaDTO reactivar(String codigo) {
         Banda banda = obtenerBanda(codigo);
 
-        if (banda.isActivo()) {
-            throw new BandaYaActivaException();
-        }
-
-        banda.setActivo(true);
+        banda.reactivar();
 
         banda = bandaRepository.save(banda);
 

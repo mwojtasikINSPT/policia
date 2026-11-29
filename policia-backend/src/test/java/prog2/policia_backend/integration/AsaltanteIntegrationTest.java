@@ -49,15 +49,11 @@ class AsaltanteIntegrationTest {
     @BeforeEach
     void setUp() {
         banda = new Banda();
-        banda.setCodigo("BAN00001");
-        banda.setActivo(true);
+        banda.asignarCodigo("BAN00001");
         banda = bandaRepository.saveAndFlush(banda);
 
-        asaltante = new Asaltante();
-        asaltante.setCodigo("ASS00001");
-        asaltante.setNombre("Juan Perez");
-        asaltante.setBanda(banda);
-        asaltante.setActivo(true);
+        asaltante = new Asaltante("Juan Perez", banda);
+        asaltante.asignarCodigo("ASS00001");
         asaltante = asaltanteRepository.saveAndFlush(asaltante);
     }
 
@@ -182,7 +178,7 @@ class AsaltanteIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_ASALTANTE")
     void impedirAsaltanteConBandaInactiva() throws Exception {
-        banda.setActivo(false);
+        banda.darDeBaja();
         bandaRepository.saveAndFlush(banda);
 
         String json = """
@@ -297,8 +293,7 @@ class AsaltanteIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_ASALTANTE")
     void impedirModificarAsaltanteInactivo() throws Exception {
-        asaltante.setActivo(false);
-        asaltante.setMotivoBaja(MotivoBajaPersona.FALLECIMIENTO);
+        asaltante.darDeBaja(MotivoBajaPersona.FALLECIMIENTO);
         asaltanteRepository.saveAndFlush(asaltante);
 
         String json = """

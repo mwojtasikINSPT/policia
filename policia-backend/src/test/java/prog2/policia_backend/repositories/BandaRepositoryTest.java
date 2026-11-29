@@ -13,6 +13,7 @@ import org.springframework.test.context.TestPropertySource;
 
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Banda;
+import prog2.policia_backend.enums.MotivoBajaPersona;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -40,8 +41,7 @@ class BandaRepositoryTest {
     @BeforeEach
     void setUp() {
         banda = new Banda();
-        banda.setCodigo("BAN00001");
-        banda.setActivo(true);
+        banda.asignarCodigo("BAN00001");
 
         banda = bandaRepository.saveAndFlush(banda);
     }
@@ -49,11 +49,11 @@ class BandaRepositoryTest {
     private Asaltante crearAsaltante(
             String codigo, String nombre, boolean activo) {
 
-        Asaltante asaltante = new Asaltante();
-        asaltante.setCodigo(codigo);
-        asaltante.setNombre(nombre);
-        asaltante.setActivo(activo);
-        asaltante.setBanda(banda);
+        Asaltante asaltante = new Asaltante(nombre, banda);
+        asaltante.asignarCodigo(codigo);
+        if (!activo) {
+            asaltante.darDeBaja(MotivoBajaPersona.FALLECIMIENTO);
+        }
 
         return asaltanteRepository.saveAndFlush(asaltante);
     }
@@ -115,7 +115,7 @@ class BandaRepositoryTest {
 
     @Test
     void actualizarCodigoCorrectamente() {
-        banda.setCodigo("BAN00002");
+        banda.asignarCodigo("BAN00002");
         bandaRepository.saveAndFlush(banda);
 
         Banda resultado = recargarBanda();
@@ -125,7 +125,7 @@ class BandaRepositoryTest {
 
     @Test
     void desactivarBandaCorrectamente() {
-        banda.setActivo(false);
+        banda.darDeBaja();
         bandaRepository.saveAndFlush(banda);
 
         Banda resultado = recargarBanda();
@@ -136,10 +136,10 @@ class BandaRepositoryTest {
 
     @Test
     void reactivarBandaCorrectamente() {
-        banda.setActivo(false);
+        banda.darDeBaja();
         bandaRepository.saveAndFlush(banda);
 
-        banda.setActivo(true);
+        banda.reactivar();
         bandaRepository.saveAndFlush(banda);
 
         Banda resultado = recargarBanda();
@@ -182,7 +182,7 @@ class BandaRepositoryTest {
         assertEquals(1, recargarBanda().getCantMiembros());
 
         asaltante = asaltanteRepository.findById(asaltante.getId()).get();
-        asaltante.setActivo(false);
+        asaltante.darDeBaja(MotivoBajaPersona.FALLECIMIENTO);
         asaltanteRepository.saveAndFlush(asaltante);
 
         assertEquals(0, recargarBanda().getCantMiembros());

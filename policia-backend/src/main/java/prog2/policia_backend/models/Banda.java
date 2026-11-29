@@ -6,21 +6,19 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import lombok.AllArgsConstructor;
-import lombok.EqualsAndHashCode;
 import lombok.Getter;
-import lombok.Setter;
 import lombok.NoArgsConstructor;
+import prog2.policia_backend.exceptions.BandaYaActivaException;
+import prog2.policia_backend.exceptions.BandaYaInactivaException;
 import org.hibernate.annotations.Formula;
 
 //Relacion: Banda 1 - N Asaltante
 @Entity
 @Getter
-@Setter
-@EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@AllArgsConstructor
 public class Banda extends EntidadAuditable {
 
     @Id
@@ -31,11 +29,36 @@ public class Banda extends EntidadAuditable {
     private int cantMiembros;
 
     @OneToMany(mappedBy = "banda")
-    private List<Asaltante> asaltantes;
+    private List<Asaltante> asaltantes = new ArrayList<>();
 
     @Column(unique = true)
     private String codigo;
 
     private boolean activo = true;
 
+    public List<Asaltante> getAsaltantes() {
+        return Collections.unmodifiableList(asaltantes);
+    }
+
+    public void asignarCodigo(String codigo) {
+        this.codigo = codigo;
+    }
+
+    public void validarPuedeDarseDeBaja() {
+        if (!activo) {
+            throw new BandaYaInactivaException();
+        }
+    }
+
+    public void darDeBaja() {
+        validarPuedeDarseDeBaja();
+        activo = false;
+    }
+
+    public void reactivar() {
+        if (activo) {
+            throw new BandaYaActivaException();
+        }
+        activo = true;
+    }
 }

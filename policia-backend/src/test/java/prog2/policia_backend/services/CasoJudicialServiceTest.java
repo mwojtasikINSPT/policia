@@ -67,10 +67,9 @@ class CasoJudicialServiceTest {
     }
 
     private Asaltante crearAsaltante() {
-        Asaltante asaltante = new Asaltante();
-        asaltante.setId(1L);
-        asaltante.setCodigo("ASS00001");
-        asaltante.setActivo(true);
+        Asaltante asaltante = new Asaltante(null, null);
+        ReflectionTestUtils.setField(asaltante, "id", 1L);
+        asaltante.asignarCodigo("ASS00001");
         return asaltante;
     }
 
@@ -269,7 +268,8 @@ class CasoJudicialServiceTest {
     @Test
     void guardarRechazaAsaltanteInactivo() {
         Asalto asalto = crearAsalto();
-        asalto.getAsaltantes().get(0).setActivo(false);
+        asalto.getAsaltantes().get(0).darDeBaja(
+                prog2.policia_backend.enums.MotivoBajaPersona.FALLECIMIENTO);
 
         configurarDatosCreacion(asalto, crearJuez());
 
@@ -641,7 +641,7 @@ class CasoJudicialServiceTest {
     void registrarSentenciaRechazaNoParticipante() {
         CasoJudicial caso = crearCaso();
         Asaltante asaltante = crearAsaltante();
-        asaltante.setId(2L);
+        ReflectionTestUtils.setField(asaltante, "id", 2L);
 
         configurarCasoExistente(caso);
 

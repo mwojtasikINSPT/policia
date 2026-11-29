@@ -9,12 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import prog2.policia_backend.DTOs.AsaltanteDTO;
-import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.exceptions.BandaInactivaException;
-import prog2.policia_backend.exceptions.MotivoBajaAsaltanteInvalidoException;
-import prog2.policia_backend.exceptions.MotivoBajaObligatorioException;
-import prog2.policia_backend.exceptions.PersonaInactivaException;
-import prog2.policia_backend.exceptions.PersonaYaInactivaException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.repositories.AsaltanteRepository;
 import prog2.policia_backend.repositories.BandaRepository;
@@ -63,8 +58,7 @@ public class AsaltanteService {
 
         asaltante = asaltanteRepository.save(asaltante);
 
-        asaltante.setCodigo(GeneradorCodigo.generar("ASS", asaltante.getId()));
-        asaltante.setActivo(true);
+        asaltante.asignarCodigo(GeneradorCodigo.generar("ASS", asaltante.getId()));
 
         asaltante = asaltanteRepository.save(asaltante);
 
@@ -75,18 +69,16 @@ public class AsaltanteService {
 
         Asaltante asaltante = obtenerAsaltante(codigo);
 
-        if (!asaltante.isActivo()) {
-            throw new PersonaInactivaException();
-        }
+        asaltante.validarActivo();
 
         if (dto.getNombre() != null && !dto.getNombre().isBlank()) {
-            asaltante.setNombre(NormalizadorTexto.normalizarParaGuardar(dto.getNombre()));
+            asaltante.cambiarNombre(NormalizadorTexto.normalizarParaGuardar(dto.getNombre()));
         }
 
         if (Boolean.TRUE.equals(dto.getQuitarDeBanda())) {
-            asaltante.setBanda(null);
+            asaltante.quitarDeBanda();
         } else if (dto.getBandaCodigo() != null && !dto.getBandaCodigo().isBlank()) {
-            asaltante.setBanda(obtenerBandaActiva(dto.getBandaCodigo()));
+            asaltante.cambiarBanda(obtenerBandaActiva(dto.getBandaCodigo()));
         }
 
         asaltante = asaltanteRepository.save(asaltante);
@@ -98,17 +90,7 @@ public class AsaltanteService {
     public void eliminar(String codigo, AsaltanteDTO dto) {
         Asaltante asaltante = obtenerAsaltante(codigo);
 
-        if (!asaltante.isActivo()) {
-            throw new PersonaYaInactivaException();
-        }
-
-        if (dto.getMotivoBaja() == null) {
-            throw new MotivoBajaObligatorioException();
-        }
-
-        if (dto.getMotivoBaja() != MotivoBajaPersona.FALLECIMIENTO) {
-            throw new MotivoBajaAsaltanteInvalidoException();
-        }
+        asaltante.validarPuedeDarseDeBaja(dto.getMotivoBaja());
 
         List<SentenciaAsaltante> participaciones = sentenciaAsaltanteRepository.findByAsaltante_Id(asaltante.getId());
 
@@ -122,8 +104,7 @@ public class AsaltanteService {
             casoJudicialService.actualizarEstadoCaso(participacion.getCasoJudicial().getId());
         }
 
-        asaltante.setActivo(false);
-        asaltante.setMotivoBaja(dto.getMotivoBaja());
+        asaltante.darDeBaja(dto.getMotivoBaja());
         asaltanteRepository.save(asaltante);
     }
 
@@ -145,17 +126,15 @@ public class AsaltanteService {
 
     // Convierto un AsaltanteDTO en una entidad Asaltante para el Repo
     private Asaltante convertirAEntidad(AsaltanteDTO dto) {
-        Asaltante asaltante = new Asaltante();
-
-        asaltante.setNombre(NormalizadorTexto.normalizarParaGuardar(dto.getNombre()));
+        Banda banda = null;
 
         if (dto.getBandaCodigo() != null) {
-            asaltante.setBanda(obtenerBandaActiva(dto.getBandaCodigo()));
+            banda = obtenerBandaActiva(dto.getBandaCodigo());
         }
 
-        asaltante.setActivo(dto.getActivo() == null || dto.getActivo());
-
-        return asaltante;
+        return new Asaltante(
+                NormalizadorTexto.normalizarParaGuardar(dto.getNombre()),
+                banda);
     }
 
     // ----Métodos Aux------

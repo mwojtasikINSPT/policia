@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import prog2.policia_backend.DTOs.AsaltanteDTO;
 import prog2.policia_backend.DTOs.BandaDTO;
@@ -42,9 +43,8 @@ class BandaServiceTest {
     private Banda crearBanda() {
         Banda banda = new Banda();
 
-        banda.setId(1L);
-        banda.setCodigo("BAN00001");
-        banda.setActivo(true);
+        ReflectionTestUtils.setField(banda, "id", 1L);
+        banda.asignarCodigo("BAN00001");
 
         return banda;
     }
@@ -59,7 +59,7 @@ class BandaServiceTest {
                         Banda banda = invocation.getArgument(0);
 
                         if (banda.getId() == null) {
-                            banda.setId(1L);
+                            ReflectionTestUtils.setField(banda, "id", 1L);
                         }
 
                         return banda;
@@ -199,7 +199,7 @@ class BandaServiceTest {
     @Test
     void eliminarBandaYaInactiva() {
         Banda banda = crearBanda();
-        banda.setActivo(false);
+        banda.darDeBaja();
 
         when(bandaRepository.findByCodigo("BAN00001"))
                 .thenReturn(Optional.of(banda));
@@ -239,7 +239,7 @@ class BandaServiceTest {
     @Test
     void reactivarBandaCorrectamente() {
         Banda banda = crearBanda();
-        banda.setActivo(false);
+        banda.darDeBaja();
 
         when(bandaRepository.findByCodigo("BAN00001"))
                 .thenReturn(Optional.of(banda));
@@ -293,11 +293,9 @@ class BandaServiceTest {
     @Test
     void listarIntegrantesCorrectamente() {
         Banda banda = crearBanda();
-        Asaltante asaltante = new Asaltante();
-        asaltante.setId(1L);
-        asaltante.setNombre("Juan Perez");
-        asaltante.setCodigo("ASA00001");
-        asaltante.setActivo(true);
+        Asaltante asaltante = new Asaltante("Juan Perez", null);
+        ReflectionTestUtils.setField(asaltante, "id", 1L);
+        asaltante.asignarCodigo("ASA00001");
 
         List<Asaltante> integrantes = new ArrayList<>();
         integrantes.add(asaltante);

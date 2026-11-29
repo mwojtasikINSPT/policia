@@ -71,10 +71,9 @@ class AsaltoServiceTest {
     }
 
     private Asaltante crearAsaltante() {
-        Asaltante asaltante = new Asaltante();
-        asaltante.setId(1L);
-        asaltante.setCodigo("ASS00001");
-        asaltante.setActivo(true);
+        Asaltante asaltante = new Asaltante(null, null);
+        ReflectionTestUtils.setField(asaltante, "id", 1L);
+        asaltante.asignarCodigo("ASS00001");
         return asaltante;
     }
 
@@ -344,7 +343,7 @@ class AsaltoServiceTest {
     @Test
     void guardarRechazaAsaltanteInactivo() {
         Asaltante asaltante = crearAsaltante();
-        asaltante.setActivo(false);
+        asaltante.darDeBaja(prog2.policia_backend.enums.MotivoBajaPersona.FALLECIMIENTO);
 
         when(asaltanteRepository.findByCodigo("ASS00001"))
                 .thenReturn(Optional.of(asaltante));
@@ -430,8 +429,8 @@ class AsaltoServiceTest {
         configurarAsaltoExistente(asalto);
 
         Asaltante nuevo = crearAsaltante();
-        nuevo.setId(2L);
-        nuevo.setCodigo("ASS00002");
+        ReflectionTestUtils.setField(nuevo, "id", 2L);
+        nuevo.asignarCodigo("ASS00002");
 
         when(asaltanteRepository.findByCodigo("ASS00001"))
                 .thenReturn(Optional.of(asalto.getAsaltantes().get(0)));
@@ -620,8 +619,8 @@ class AsaltoServiceTest {
         configurarAsaltoExistente(asalto);
 
         Asaltante nuevo = crearAsaltante();
-        nuevo.setId(2L);
-        nuevo.setCodigo("ASS00002");
+        ReflectionTestUtils.setField(nuevo, "id", 2L);
+        nuevo.asignarCodigo("ASS00002");
 
         when(asaltanteRepository.findByCodigo("ASS00001"))
                 .thenReturn(Optional.of(asalto.getAsaltantes().get(0)));

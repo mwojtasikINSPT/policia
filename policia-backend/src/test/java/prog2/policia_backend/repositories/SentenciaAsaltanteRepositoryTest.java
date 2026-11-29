@@ -72,10 +72,8 @@ class SentenciaAsaltanteRepositoryTest {
         sucursal.asignarCodigo("SUC00001");
         sucursal = sucursalRepository.saveAndFlush(sucursal);
 
-        asaltante = new Asaltante();
-        asaltante.setCodigo("ASS00001");
-        asaltante.setNombre("Juan Perez");
-        asaltante.setActivo(true);
+        asaltante = new Asaltante("Juan Perez", null);
+        asaltante.asignarCodigo("ASS00001");
         asaltante = asaltanteRepository.saveAndFlush(asaltante);
 
         List<Asaltante> participantes = new ArrayList<>();

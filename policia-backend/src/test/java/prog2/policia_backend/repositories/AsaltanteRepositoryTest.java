@@ -11,6 +11,7 @@ import org.springframework.test.context.TestPropertySource;
 
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Banda;
+import prog2.policia_backend.enums.MotivoBajaPersona;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -36,15 +37,11 @@ class AsaltanteRepositoryTest {
     @BeforeEach
     void setUp() {
         banda = new Banda();
-        banda.setCodigo("BAN00001");
-        banda.setActivo(true);
+        banda.asignarCodigo("BAN00001");
         banda = bandaRepository.saveAndFlush(banda);
 
-        asaltante = new Asaltante();
-        asaltante.setCodigo("ASS00001");
-        asaltante.setNombre("Juan Perez");
-        asaltante.setActivo(true);
-        asaltante.setBanda(banda);
+        asaltante = new Asaltante("Juan Perez", banda);
+        asaltante.asignarCodigo("ASS00001");
 
         asaltante = asaltanteRepository.saveAndFlush(asaltante);
     }
@@ -107,7 +104,7 @@ class AsaltanteRepositoryTest {
 
     @Test
     void verificarBandaSinAsaltantesActivos() {
-        asaltante.setActivo(false);
+        asaltante.darDeBaja(MotivoBajaPersona.FALLECIMIENTO);
         asaltanteRepository.saveAndFlush(asaltante);
 
         assertFalse(asaltanteRepository
@@ -122,7 +119,7 @@ class AsaltanteRepositoryTest {
 
     @Test
     void actualizarNombreCorrectamente() {
-        asaltante.setNombre("Pedro Gomez");
+        asaltante.cambiarNombre("Pedro Gomez");
         asaltanteRepository.saveAndFlush(asaltante);
 
         Asaltante resultado
@@ -133,7 +130,7 @@ class AsaltanteRepositoryTest {
 
     @Test
     void quitarAsaltanteDeBanda() {
-        asaltante.setBanda(null);
+        asaltante.quitarDeBanda();
         asaltanteRepository.saveAndFlush(asaltante);
 
         Asaltante resultado
@@ -146,7 +143,7 @@ class AsaltanteRepositoryTest {
 
     @Test
     void desactivarAsaltanteCorrectamente() {
-        asaltante.setActivo(false);
+        asaltante.darDeBaja(MotivoBajaPersona.FALLECIMIENTO);
         asaltanteRepository.saveAndFlush(asaltante);
 
         List<Asaltante> resultado

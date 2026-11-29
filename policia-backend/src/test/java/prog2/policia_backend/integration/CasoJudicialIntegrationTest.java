@@ -86,10 +86,8 @@ class CasoJudicialIntegrationTest {
         juez.asignarCodigo("JUE00001");
         juez = juezRepository.saveAndFlush(juez);
 
-        asaltante = new Asaltante();
-        asaltante.setCodigo("ASS00001");
-        asaltante.setNombre("Juan Perez");
-        asaltante.setActivo(true);
+        asaltante = new Asaltante("Juan Perez", null);
+        asaltante.asignarCodigo("ASS00001");
         asaltante = asaltanteRepository.saveAndFlush(asaltante);
 
         List<Asaltante> participantes = new ArrayList<>();
@@ -305,7 +303,8 @@ class CasoJudicialIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_CASO_JUDICIAL")
     void impedirCasoConAsaltanteInactivo() throws Exception {
-        asaltante.setActivo(false);
+        asaltante.darDeBaja(
+                prog2.policia_backend.enums.MotivoBajaPersona.FALLECIMIENTO);
         asaltanteRepository.saveAndFlush(asaltante);
 
         mockMvc.perform(post("/api/casos-judiciales")

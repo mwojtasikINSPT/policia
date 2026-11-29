@@ -68,10 +68,8 @@ class AsaltoIntegrationTest {
         sucursal.asignarCodigo("SUC00001");
         sucursal = sucursalRepository.saveAndFlush(sucursal);
 
-        asaltante = new Asaltante();
-        asaltante.setCodigo("ASS00001");
-        asaltante.setNombre("Juan Perez");
-        asaltante.setActivo(true);
+        asaltante = new Asaltante("Juan Perez", null);
+        asaltante.asignarCodigo("ASS00001");
         asaltante = asaltanteRepository.saveAndFlush(asaltante);
     }
 
@@ -298,7 +296,8 @@ class AsaltoIntegrationTest {
     @Test
     @WithMockUser(authorities = "ESCRITURA_ASALTO")
     void impedirAsaltoConAsaltanteInactivo() throws Exception {
-        asaltante.setActivo(false);
+        asaltante.darDeBaja(
+                prog2.policia_backend.enums.MotivoBajaPersona.FALLECIMIENTO);
         asaltanteRepository.saveAndFlush(asaltante);
 
         String json = """
@@ -387,10 +386,8 @@ class AsaltoIntegrationTest {
     void agregarAsaltanteAlAsalto() throws Exception {
         crearAsalto();
 
-        Asaltante segundo = new Asaltante();
-        segundo.setCodigo("ASS00002");
-        segundo.setNombre("Pedro Gomez");
-        segundo.setActivo(true);
+        Asaltante segundo = new Asaltante("Pedro Gomez", null);
+        segundo.asignarCodigo("ASS00002");
         asaltanteRepository.saveAndFlush(segundo);
 
         String json = """

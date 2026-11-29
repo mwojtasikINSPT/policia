@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import prog2.policia_backend.DTOs.AsaltanteDTO;
 import prog2.policia_backend.enums.EstadoParticipacionJudicial;
@@ -50,21 +51,16 @@ class AsaltanteServiceTest {
     private Banda crearBanda() {
         Banda banda = new Banda();
 
-        banda.setId(1L);
-        banda.setCodigo("BAN00001");
-        banda.setActivo(true);
+        ReflectionTestUtils.setField(banda, "id", 1L);
+        banda.asignarCodigo("BAN00001");
 
         return banda;
     }
 
     private Asaltante crearAsaltante() {
-        Asaltante asaltante = new Asaltante();
-
-        asaltante.setId(1L);
-        asaltante.setCodigo("ASS00001");
-        asaltante.setNombre("Juan Perez");
-        asaltante.setBanda(crearBanda());
-        asaltante.setActivo(true);
+        Asaltante asaltante = new Asaltante("Juan Perez", crearBanda());
+        ReflectionTestUtils.setField(asaltante, "id", 1L);
+        asaltante.asignarCodigo("ASS00001");
 
         return asaltante;
     }
@@ -87,7 +83,7 @@ class AsaltanteServiceTest {
                         Asaltante asaltante = invocation.getArgument(0);
 
                         if (asaltante.getId() == null) {
-                            asaltante.setId(1L);
+                            ReflectionTestUtils.setField(asaltante, "id", 1L);
                         }
 
                         return asaltante;
@@ -237,7 +233,7 @@ class AsaltanteServiceTest {
     @Test
     void guardarRechazaBandaInactiva() {
         Banda banda = crearBanda();
-        banda.setActivo(false);
+        banda.darDeBaja();
 
         when(bandaRepository.findByCodigo("BAN00001"))
                 .thenReturn(Optional.of(banda));
@@ -282,8 +278,8 @@ class AsaltanteServiceTest {
         Asaltante asaltante = crearAsaltante();
         Banda nuevaBanda = crearBanda();
 
-        nuevaBanda.setId(2L);
-        nuevaBanda.setCodigo("BAN00002");
+        ReflectionTestUtils.setField(nuevaBanda, "id", 2L);
+        nuevaBanda.asignarCodigo("BAN00002");
 
         when(asaltanteRepository.findByCodigo("ASS00001"))
                 .thenReturn(Optional.of(asaltante));
@@ -329,7 +325,7 @@ class AsaltanteServiceTest {
     @Test
     void actualizarRechazaAsaltanteInactivo() {
         Asaltante asaltante = crearAsaltante();
-        asaltante.setActivo(false);
+        asaltante.darDeBaja(MotivoBajaPersona.FALLECIMIENTO);
 
         when(asaltanteRepository.findByCodigo("ASS00001"))
                 .thenReturn(Optional.of(asaltante));
@@ -373,7 +369,7 @@ class AsaltanteServiceTest {
     void actualizarRechazaBandaInactiva() {
         Asaltante asaltante = crearAsaltante();
         Banda banda = crearBanda();
-        banda.setActivo(false);
+        banda.darDeBaja();
 
         when(asaltanteRepository.findByCodigo("ASS00001"))
                 .thenReturn(Optional.of(asaltante));
@@ -502,7 +498,7 @@ class AsaltanteServiceTest {
     @Test
     void eliminarAsaltanteYaInactivo() {
         Asaltante asaltante = crearAsaltante();
-        asaltante.setActivo(false);
+        asaltante.darDeBaja(MotivoBajaPersona.FALLECIMIENTO);
 
         when(asaltanteRepository.findByCodigo("ASS00001"))
                 .thenReturn(Optional.of(asaltante));

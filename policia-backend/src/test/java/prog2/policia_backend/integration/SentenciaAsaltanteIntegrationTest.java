@@ -89,10 +89,8 @@ class SentenciaAsaltanteIntegrationTest {
         juez.asignarCodigo("JUE00001");
         juez = juezRepository.saveAndFlush(juez);
 
-        asaltante = new Asaltante();
-        asaltante.setCodigo("ASS00001");
-        asaltante.setNombre("Juan Perez");
-        asaltante.setActivo(true);
+        asaltante = new Asaltante("Juan Perez", null);
+        asaltante.asignarCodigo("ASS00001");
         asaltante = asaltanteRepository.saveAndFlush(asaltante);
 
         List<Asaltante> participantes = new ArrayList<>();
@@ -307,10 +305,8 @@ class SentenciaAsaltanteIntegrationTest {
     @Test
     @WithMockUser(authorities = {"ESCRITURA_CASO_JUDICIAL", "ESCRITURA_SENTENCIA_ASALTANTE"})
     void impedirSentenciaDeAsaltanteNoParticipante() throws Exception {
-        Asaltante otro = new Asaltante();
-        otro.setCodigo("ASS00002");
-        otro.setNombre("Pedro Lopez");
-        otro.setActivo(true);
+        Asaltante otro = new Asaltante("Pedro Lopez", null);
+        otro.asignarCodigo("ASS00002");
         asaltanteRepository.saveAndFlush(otro);
 
         String json = """
