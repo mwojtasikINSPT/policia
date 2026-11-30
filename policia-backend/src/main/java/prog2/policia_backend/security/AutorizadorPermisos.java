@@ -22,10 +22,8 @@ public class AutorizadorPermisos implements AuthorizationManager<RequestAuthoriz
 
     private final Map<String, Entidad> rutas = new HashMap<>();
     private final Map<String, Entidad> rutasRelacionadas = new HashMap<>();
-    private final SeguridadAdministrativa seguridadAdministrativa;
 
-    public AutorizadorPermisos(SeguridadAdministrativa seguridadAdministrativa) {
-        this.seguridadAdministrativa = seguridadAdministrativa;
+    public AutorizadorPermisos() {
         rutas.put("asaltantes", Entidad.ASALTANTE);
         rutas.put("asaltos", Entidad.ASALTO);
         rutas.put("bandas", Entidad.BANDA);
@@ -71,11 +69,11 @@ public class AutorizadorPermisos implements AuthorizationManager<RequestAuthoriz
         }
         if (ruta.matches("/api/asaltantes/[^/]+/abogado-defensor/?")) {
             boolean metodoValido = metodo.equals(HttpMethod.PUT.name()) || metodo.equals(HttpMethod.DELETE.name());
-            return new AuthorizationDecision(metodoValido && seguridadAdministrativa.puedeAsignarAbogados(usuario));
+            return new AuthorizationDecision(metodoValido && puedeEscribir(usuario, Entidad.ASALTANTE));
         }
         if (ruta.matches("/api/usuarios/abogados-disponibles/?")) {
             return new AuthorizationDecision(metodo.equals(HttpMethod.GET.name())
-                    && seguridadAdministrativa.puedeAsignarAbogados(usuario));
+                    && puedeEscribir(usuario, Entidad.ASALTANTE));
         }
         if (ruta.equals("/api/usuarios/mi-perfil") || ruta.equals("/api/usuarios/mis-permisos")) {
             return new AuthorizationDecision(metodo.equals(HttpMethod.GET.name()));

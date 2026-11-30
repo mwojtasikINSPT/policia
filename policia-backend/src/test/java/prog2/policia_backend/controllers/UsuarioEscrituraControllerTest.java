@@ -33,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @org.springframework.context.annotation.Import(prog2.policia_backend.ConfiguracionMockMvc.class)
 @WebMvcTest(UsuarioController.class)
-@ContextConfiguration(classes = {UsuarioController.class, SecurityConfig.class, prog2.policia_backend.security.AutorizadorPermisos.class, prog2.policia_backend.security.SeguridadAdministrativa.class, prog2.policia_backend.security.ManejadorAccesoDenegado.class, prog2.policia_backend.exceptions.GlobalExceptionHandler.class})
+@ContextConfiguration(classes = {UsuarioController.class, SecurityConfig.class, prog2.policia_backend.security.AutorizadorPermisos.class, prog2.policia_backend.security.ManejadorAccesoDenegado.class, prog2.policia_backend.exceptions.GlobalExceptionHandler.class})
 class UsuarioEscrituraControllerTest {
 
     @Autowired
