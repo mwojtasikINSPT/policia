@@ -1,4 +1,4 @@
-package prog2.policia_backend.services;
+package prog2.policia_backend.services.rules;
 
 import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;

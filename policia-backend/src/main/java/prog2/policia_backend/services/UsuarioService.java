@@ -23,6 +23,7 @@ import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Rol;
 import prog2.policia_backend.models.Usuario;
 import prog2.policia_backend.security.AutorizadorPermisos;
+import prog2.policia_backend.services.rules.ReglaBajaUsuario;
 import prog2.policia_backend.DTOs.ResultadoBajaUsuarioDTO;
 import prog2.policia_backend.repositories.RolRepository;
 import prog2.policia_backend.utils.GeneradorCodigo;

@@ -1,5 +1,7 @@
 package prog2.policia_frontend.views;
 
+import com.vaadin.flow.component.ClickEvent;
+import com.vaadin.flow.component.ComponentEventListener;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
@@ -311,20 +313,19 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
                 datos.setDescripcion(campoDescripcion.getValue().trim());
                 datos.setHabilitaciones(new HashSet<>(habilitaciones.getValue()));
                 datos.setPermisosPorEntidad(convertirPermisos(permisos));
-                if (rol == null) {
-                    rolClient.crear(datos);
-                } else {
-                    rolClient.actualizar(rol.getCodigo(), datos);
+                if (rol != null
+                        && rol.getHabilitaciones() != null
+                        && rol.getHabilitaciones().contains("DEFENSA")
+                        && !datos.getHabilitaciones().contains("DEFENSA")) {
+                    confirmarRetiroDefensa(rol, datos, dialogo);
+                    return;
                 }
-                dialogo.close();
-                cargarRoles();
-                NotificacionUtils
-                        .mostrarExito(esCreacion ? "Rol creado correctamente." : "Rol modificado correctamente.");
+                guardarRol(rol, datos, dialogo);
             } catch (RestClientResponseException excepcion) {
                 mostrarErrorOperacion(excepcion);
             } catch (ResourceAccessException excepcion) {
                 NotificacionUtils.mostrarInformacion("No se puede conectar con el backend.");
-            } catch (IllegalArgumentException excepcion) {
+            } catch (IllegalArgumentException | IllegalStateException excepcion) {
                 NotificacionUtils.mostrarInformacion(excepcion.getMessage());
             }
         });
@@ -343,6 +344,54 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
                         opcionesPropios,
                         new HorizontalLayout(botonGuardar, botonCancelar)));
         dialogo.open();
+    }
+
+    private void confirmarRetiroDefensa(RolDTO rol, RolDTO datos, Dialog dialogo) {
+        long cantidad = rolClient.contarDefendidos(rol.getCodigo());
+
+        Dialog aviso = new Dialog();
+        aviso.setHeaderTitle("Retirar habilitación de defensa");
+        Span mensaje = new Span("Asaltantes que quedarán sin abogado defensor: "
+                + cantidad + ". ¿Desea continuar?");
+
+        Button confirmar = new Button("Confirmar",
+                new ComponentEventListener<ClickEvent<Button>>() {
+                    @Override
+                    public void onComponentEvent(ClickEvent<Button> evento) {
+                        aviso.close();
+                        guardarRol(rol, datos, dialogo);
+                    }
+                });
+        Button cancelar = new Button("Cancelar",
+                new ComponentEventListener<ClickEvent<Button>>() {
+                    @Override
+                    public void onComponentEvent(ClickEvent<Button> evento) {
+                        aviso.close();
+                    }
+                });
+        aviso.add(new VerticalLayout(mensaje, new HorizontalLayout(confirmar, cancelar)));
+        aviso.open();
+    }
+
+    private void guardarRol(RolDTO rol, RolDTO datos, Dialog dialogo) {
+        try {
+            if (rol == null) {
+                rolClient.crear(datos);
+            } else {
+                rolClient.actualizar(rol.getCodigo(), datos);
+            }
+            dialogo.close();
+            cargarRoles();
+            NotificacionUtils.mostrarExito(rol == null
+                    ? "Rol creado correctamente."
+                    : "Rol modificado correctamente.");
+        } catch (RestClientResponseException excepcion) {
+            mostrarErrorOperacion(excepcion);
+        } catch (ResourceAccessException excepcion) {
+            NotificacionUtils.mostrarInformacion("No se puede conectar con el backend.");
+        } catch (IllegalArgumentException | IllegalStateException excepcion) {
+            NotificacionUtils.mostrarInformacion(excepcion.getMessage());
+        }
     }
 
     private String nombrePermiso(String permiso) {

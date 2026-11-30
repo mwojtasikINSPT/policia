@@ -1,6 +1,5 @@
 package prog2.policia_backend.services;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -21,9 +20,8 @@ import prog2.policia_backend.enums.Habilitacion;
 import prog2.policia_backend.models.Rol;
 import prog2.policia_backend.models.RolPermisoEntidad;
 import prog2.policia_backend.repositories.RolRepository;
-import prog2.policia_backend.repositories.AsaltanteRepository;
-import prog2.policia_backend.repositories.ContratoVigilanciaRepository;
 import prog2.policia_backend.repositories.UsuarioRepository;
+import prog2.policia_backend.services.rules.ReglaRetiroHabilitacion;
 import prog2.policia_backend.utils.GeneradorCodigo;
 import prog2.policia_backend.utils.NormalizadorTexto;
 
@@ -33,8 +31,8 @@ public class RolService {
 
     private final RolRepository rolRepository;
     private final UsuarioRepository usuarioRepository;
-    private final AsaltanteRepository asaltanteRepository;
-    private final ContratoVigilanciaRepository contratoVigilanciaRepository;
+    private final List<ReglaRetiroHabilitacion> reglasRetiroHabilitacion;
+    private final DesvinculacionDefensaService desvinculacionDefensaService;
 
     public List<RolDTO> listar(Boolean activo) {
         List<Rol> roles = rolRepository.findAll();
@@ -50,6 +48,13 @@ public class RolService {
 
     public RolDTO buscarPorCodigo(String codigo) {
         return convertirADTO(obtenerRol(codigo));
+    }
+
+    // Cuenta la cantidad de defendidos asociados a los usuarios de ese rol
+    @Transactional(readOnly = true)
+    public long contarDefendidos(String codigo) {
+        Rol rol = obtenerRol(codigo);
+        return desvinculacionDefensaService.contarDefendidosPorRol(rol.getId());
     }
 
     @Transactional
@@ -72,7 +77,7 @@ public class RolService {
     @Transactional
     public RolDTO actualizar(String codigo, RolDTO dto) {
         Rol rol = obtenerRol(codigo, true);
-        validarRetiroHabilitaciones(rol, dto);
+        gestionarRetiroHabilitaciones(rol, dto);
 
         if (dto.getNombre() != null && !dto.getNombre().isBlank()) {
             String nombreNormalizado = NormalizadorTexto.normalizarConstante(dto.getNombre());
@@ -80,7 +85,8 @@ public class RolService {
             if (!rol.getNombre().equals(nombreNormalizado)) {
                 // La baja de un usuario no permite cambiar indirectamente su rol.
                 if (usuarioRepository.existsByRol_Id(rol.getId())) {
-                    throw new OperacionNoPermitidaException("No se puede renombrar un rol con usuarios asociados, activos o inactivos.");
+                    throw new OperacionNoPermitidaException(
+                            "No se puede renombrar un rol con usuarios asociados, activos o inactivos.");
                 }
                 if (rolRepository.existsByNombre(nombreNormalizado)) {
                     throw new RecursoDuplicadoException("RolExistenteException", "Ya existe ese Rol");
@@ -202,19 +208,18 @@ public class RolService {
         return resultado.get();
     }
 
-    private void validarRetiroHabilitaciones(Rol rol, RolDTO dto) {
+    private void gestionarRetiroHabilitaciones(Rol rol, RolDTO dto) {
         if (dto.getHabilitaciones() == null) {
             return;
         }
-        if (rol.tieneHabilitacion(Habilitacion.DEFENSA)
-                && !dto.getHabilitaciones().contains(Habilitacion.DEFENSA)
-                && asaltanteRepository.existsByAbogadoDefensor_Rol_Id(rol.getId())) {
-            throw new OperacionNoPermitidaException("No se puede retirar la habilitación de defensa: hay usuarios del rol con defendidos asignados.");
-        }
-        if (rol.tieneHabilitacion(Habilitacion.VIGILANCIA)
-                && !dto.getHabilitaciones().contains(Habilitacion.VIGILANCIA)
-                && contratoVigilanciaRepository.existsByVigilante_Rol_IdAndFechaGreaterThanEqualAndActivoTrue(rol.getId(), LocalDate.now())) {
-            throw new OperacionNoPermitidaException("No se puede retirar la habilitación de vigilancia: hay usuarios del rol con contratos activos de hoy o futuros.");
+
+        for (ReglaRetiroHabilitacion regla : reglasRetiroHabilitacion) {
+            Habilitacion habilitacion = regla.getHabilitacion();
+
+            if (rol.tieneHabilitacion(habilitacion)
+                    && !dto.getHabilitaciones().contains(habilitacion)) {
+                regla.prepararRetiro(rol);
+            }
         }
     }
 

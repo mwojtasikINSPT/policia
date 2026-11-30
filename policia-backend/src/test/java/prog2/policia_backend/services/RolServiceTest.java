@@ -1,6 +1,7 @@
 package prog2.policia_backend.services;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,7 +22,12 @@ import prog2.policia_backend.repositories.AsaltanteRepository;
 import prog2.policia_backend.repositories.ContratoVigilanciaRepository;
 import prog2.policia_backend.repositories.RolRepository;
 import prog2.policia_backend.repositories.UsuarioRepository;
+import prog2.policia_backend.services.rules.ReglaRetiroDefensa;
+import prog2.policia_backend.services.rules.ReglaRetiroVigilancia;
+
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class RolServiceTest {
@@ -37,7 +43,16 @@ class RolServiceTest {
         usuarios = mock(UsuarioRepository.class);
         asaltantes = mock(AsaltanteRepository.class);
         contratos = mock(ContratoVigilanciaRepository.class);
-        servicio = new RolService(roles, usuarios, asaltantes, contratos);
+
+        DesvinculacionDefensaService desvinculacion = new DesvinculacionDefensaService(asaltantes);
+
+        servicio = new RolService(
+                roles,
+                usuarios,
+                List.of(
+                        new ReglaRetiroDefensa(desvinculacion),
+                        new ReglaRetiroVigilancia(contratos)),
+                desvinculacion);
     }
 
     @Test
@@ -97,18 +112,25 @@ class RolServiceTest {
     }
 
     @Test
-    void impideRetirarDefensaConDefendidosAsignados() {
+    void permiteRetirarDefensaYDesvinculaDefendidos() {
         Rol rol = new Rol("ABOGADO", "ABO", null, Set.of(Habilitacion.DEFENSA));
         ReflectionTestUtils.setField(rol, "id", 1L);
+
         RolDTO dto = new RolDTO();
         dto.setHabilitaciones(Set.of());
 
-        when(roles.findConBloqueoByCodigo("ROL1")).thenReturn(Optional.of(rol));
-        when(asaltantes.existsByAbogadoDefensor_Rol_Id(1L)).thenReturn(true);
+        Asaltante defendido = mock(Asaltante.class);
 
-        assertThrows(OperacionNoPermitidaException.class,
-                () -> servicio.actualizar("ROL1", dto));
-        verify(roles, never()).save(any());
+        when(roles.findConBloqueoByCodigo("ROL1")).thenReturn(Optional.of(rol));
+        when(asaltantes.findByAbogadoDefensor_Rol_Id(1L))
+                .thenReturn(List.of(defendido));
+        when(roles.save(any(Rol.class))).thenReturn(rol);
+
+        servicio.actualizar("ROL1", dto);
+
+        verify(defendido).desvincularAbogadoDefensor();
+        verify(asaltantes).saveAll(List.of(defendido));
+        assertFalse(rol.tieneHabilitacion(Habilitacion.DEFENSA));
     }
 
     @Test

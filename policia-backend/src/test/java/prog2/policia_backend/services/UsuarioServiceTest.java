@@ -24,6 +24,8 @@ import prog2.policia_backend.repositories.UsuarioRepository;
 import prog2.policia_backend.repositories.RolRepository;
 import prog2.policia_backend.security.AutorizadorPermisos;
 import prog2.policia_backend.security.SeguridadAdministrativa;
+import prog2.policia_backend.services.rules.ReglaBajaUsuario;
+import prog2.policia_backend.services.rules.ReglaBajaVigilante;
 import prog2.policia_backend.DTOs.ResultadoBajaUsuarioDTO;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -1,4 +1,4 @@
-package prog2.policia_backend.services;
+package prog2.policia_backend.services.rules;
 
 import prog2.policia_backend.models.Usuario;
 

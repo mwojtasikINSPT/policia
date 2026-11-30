@@ -77,9 +77,9 @@ public class AsaltantesView extends VerticalLayout implements BeforeEnterObserve
         tabla.addColumn(new com.vaadin.flow.function.ValueProvider<AsaltanteDTO, String>() {
             @Override
             public String apply(AsaltanteDTO asaltante) {
-                return asaltante.getAbogadoDefensorCodigo() == null ? "Sin abogado" : asaltante.getAbogadoDefensorCodigo();
+                return asaltante.getAbogadoDefensorCodigo() == null ? "Sin defensor" : asaltante.getAbogadoDefensorCodigo();
             }
-        }).setHeader("Abogado defensor").setAutoWidth(true);
+        }).setHeader("Defensor").setAutoWidth(true);
         tabla.addColumn(AsaltanteDTO::getNombre).setHeader("Nombre").setAutoWidth(true).setFlexGrow(1);
         tabla.addColumn(asaltante -> asaltante.getBandaCodigo() != null ? asaltante.getBandaCodigo() : "Sin banda").setHeader("Banda").setAutoWidth(true);
         tabla.addColumn(asaltante -> Boolean.TRUE.equals(asaltante.getActivo()) ? "Activo" : "Inactivo").setHeader("Estado").setAutoWidth(true);
@@ -99,7 +99,7 @@ public class AsaltantesView extends VerticalLayout implements BeforeEnterObserve
     }
 
     private Component crearBotonesAccion(AsaltanteDTO asaltante) {
-        Button abogado = new Button("Asignar Abogado", new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
+        Button abogado = new Button("Asignar Defensor", new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
             @Override
             public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) { abrirAsignacionAbogado(asaltante); }
         });
@@ -135,8 +135,8 @@ public class AsaltantesView extends VerticalLayout implements BeforeEnterObserve
         try {
             List<AbogadoDisponibleDTO> abogados = asaltanteClient.listarAbogadosDisponibles();
             Dialog dialogo = new Dialog();
-            dialogo.setHeaderTitle("Abogado de " + asaltante.getCodigo());
-            ComboBox<AbogadoDisponibleDTO> campo = new ComboBox<>("Abogado activo");
+            dialogo.setHeaderTitle("Defensor de " + asaltante.getCodigo());
+            ComboBox<AbogadoDisponibleDTO> campo = new ComboBox<>("Defensor activo");
             campo.setItems(abogados);
             campo.setItemLabelGenerator(new com.vaadin.flow.component.ItemLabelGenerator<AbogadoDisponibleDTO>() {
                 @Override
@@ -146,12 +146,12 @@ public class AsaltantesView extends VerticalLayout implements BeforeEnterObserve
             for (AbogadoDisponibleDTO abogado : abogados) {
                 if (abogado.getCodigo().equals(asaltante.getAbogadoDefensorCodigo())) { campo.setValue(abogado); }
             }
-            Paragraph actual = new Paragraph("Asignado actualmente: " + (asaltante.getAbogadoDefensorCodigo() == null ? "Sin abogado" : asaltante.getAbogadoDefensorCodigo()));
+            Paragraph actual = new Paragraph("Asignado actualmente: " + (asaltante.getAbogadoDefensorCodigo() == null ? "Sin defensor" : asaltante.getAbogadoDefensorCodigo()));
             Button guardar = new Button("Guardar asignación", new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
                 @Override
                 public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) {
                     if (campo.getValue() == null) {
-                        campo.setInvalid(true); campo.setErrorMessage("Seleccione un abogado activo."); return;
+                        campo.setInvalid(true); campo.setErrorMessage("Seleccione un defensor activo"); return;
                     }
                     try {
                         ResultadoAsignacionAbogadoDTO resultado = asaltanteClient.asignarAbogado(asaltante.getCodigo(), campo.getValue().getCodigo());
@@ -178,7 +178,7 @@ public class AsaltantesView extends VerticalLayout implements BeforeEnterObserve
             dialogo.add(new VerticalLayout(actual, campo, new HorizontalLayout(guardar, desvincular, cancelar)));
             dialogo.open();
         } catch (RestClientResponseException ex) { mostrarErrorOperacion(ex); }
-        catch (ResourceAccessException ex) { NotificacionUtils.mostrarAdvertencia("No se pueden consultar los abogados disponibles."); }
+        catch (ResourceAccessException ex) { NotificacionUtils.mostrarAdvertencia("No se pueden consultar los defensores disponibles"); }
     }
 
     private void verCasos(AsaltanteDTO asaltante) {
@@ -412,7 +412,7 @@ public class AsaltantesView extends VerticalLayout implements BeforeEnterObserve
 
     private void configurarBusqueda() {
         criterioBusqueda.setLabel("Criterio de búsqueda");
-        criterioBusqueda.setItems("Todas", "Código", "Nombre", "Banda", "Abogado defensor", "Motivo de baja");
+        criterioBusqueda.setItems("Todas", "Código", "Nombre", "Banda", "Defensor", "Motivo de baja");
         criterioBusqueda.setValue("Todas");
         valorBusqueda.setPlaceholder("Ingrese una coincidencia");
         valorBusqueda.setClearButtonVisible(true);
@@ -459,7 +459,7 @@ public class AsaltantesView extends VerticalLayout implements BeforeEnterObserve
         if ("Código".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getCodigo()).contains(texto); }
         if ("Nombre".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getNombre()).contains(texto); }
         if ("Banda".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getBandaCodigo()).contains(texto); }
-        if ("Abogado defensor".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getAbogadoDefensorCodigo()).contains(texto); }
+        if ("Defensor".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getAbogadoDefensorCodigo()).contains(texto); }
         if ("Motivo de baja".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getMotivoBaja()).contains(texto); }
         return true;
     }

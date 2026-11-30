@@ -35,6 +35,11 @@ public class RolController {
         return ResponseEntity.ok(rolService.buscarPorCodigo(codigo));
     }
 
+    @GetMapping("/{codigo}/defendidos/cantidad")
+    public ResponseEntity<Long> contarDefendidos(@PathVariable String codigo) {
+        return ResponseEntity.ok(rolService.contarDefendidos(codigo));
+    }
+
     @PostMapping
     public ResponseEntity<RolDTO> guardar(@Validated({ OnCreate.class, Default.class }) @RequestBody RolDTO rolDTO) {
         return ResponseEntity.status(HttpStatus.CREATED).body(rolService.guardar(rolDTO));
