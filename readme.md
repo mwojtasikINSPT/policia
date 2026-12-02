@@ -10,8 +10,9 @@ Aplicación web **full stack** para la gestión policial, bancaria y judicial, d
 - 🛡️ Contratos de vigilancia y control de disponibilidad.
 - 👨‍⚖️ Asignación de abogados defensores y consulta de defendidos.
 - 📎 Presentación de pruebas de defensa con adjuntos PDF, JPG, PNG o TXT de hasta 2 MiB.
+- ⚖️ Asignación de fiscales, consulta de casos propios y presentación de pruebas de culpabilidad.
 - 👮 Administración de usuarios, roles, permisos y habilitaciones profesionales.
-- ♻️ Bajas lógicas, reactivaciones, conservación del historial y auditoría.
+- ♻️ Bajas lógicas, reactivaciones, desvinculaciones, auditoría y conservación de la autoría histórica.
 - 🔎 Búsquedas, filtros dinámicos y paginación en el frontend.
 
 ## 🛠️ Tecnologías
@@ -30,18 +31,22 @@ Aplicación web **full stack** para la gestión policial, bancaria y judicial, d
 - **`policia-backend/`**: API REST organizada en Models, Services, Controllers, DTOs, Repositories, Security, Configs, Exceptions, Validations y Utils.
 - **`policia-frontend/`**: interfaz Vaadin, clientes HTTP, DTOs y gestión de sesión y permisos.
 
-El backend encapsula las reglas del dominio, coordina las operaciones mediante servicios y centraliza el tratamiento de errores en `GlobalExceptionHandler`. Los filtros visuales se ejecutan en el frontend sobre los registros autorizados.
+La arquitectura fue refactorizada para reducir duplicaciones, unificar componentes relacionados y facilitar su mantenimiento, conservando la separación de responsabilidades.
 
-Se aplican POO tradicional, SOLID e inyección por constructor. Entre los patrones utilizados se destacan **Strategy** (reglas de baja de usuarios), **Repository** (persistencia), **DTO** (transferencia de datos) y **Adapter** (integración con Spring Security).
+Se aplican POO tradicional, SOLID e inyección por constructor. Entre los patrones utilizados se destacan **Strategy** (reglas de baja y retiro de habilitaciones), **Repository**, **DTO** y **Adapter**.
+
+Las reglas del dominio se encapsulan en los modelos, los servicios coordinan las operaciones y `GlobalExceptionHandler` centraliza el tratamiento de errores.
 
 ## 🔐 Seguridad
 
-- Autenticación HTTP Basic con contraseñas codificadas mediante BCrypt.
+- Autenticación HTTP Basic con contraseñas protegidas mediante BCrypt.
 - Acceso condicionado a usuarios y roles activos.
 - Permisos configurables por entidad y operación, independientes del nombre del rol.
-- Restricciones de lectura de datos propios verificadas en el backend.
-- Habilitaciones profesionales de defensa y vigilancia independientes de los permisos.
-- Gestión de sesión en el frontend y configuración de CORS.
+- Restricciones de acceso a datos propios verificadas en el backend.
+- Una habilitación profesional opcional por rol: Defensa, Fiscalía o Vigilancia.
+- Habilitaciones profesionales independientes de los permisos.
+- Pruebas judiciales inmutables con conservación de la autoría original.
+- Gestión de sesión, cierre por inactividad y configuración de CORS.
 
 Para despliegues públicos se requiere HTTPS y una configuración segura de credenciales.
 
@@ -72,7 +77,7 @@ mvn spring-boot:run
 
 API REST: `http://localhost:8080/api`
 
-Hibernate administra la estructura de las tablas según la configuración. `InicializadorDatos` carga los datos iniciales cuando corresponde; no es necesario ejecutar `data.sql` manualmente.
+Hibernate administra la estructura de las tablas según la configuración. `InicializadorDatos` carga los datos iniciales cuando no existen roles. Las bases existentes pueden requerir migraciones de esquema y datos.
 
 ### Frontend
 
@@ -84,7 +89,7 @@ mvn spring-boot:run
 
 Aplicación: `http://localhost:8081`
 
-La variable `BACKEND_URL` permite configurar la dirección de la API (localmente, `http://localhost:8080/api`).
+La variable `BACKEND_URL` permite configurar la dirección de la API.
 
 ### 🐳 Docker (opcional)
 
@@ -96,7 +101,9 @@ docker compose up --build -d
 
 El frontend dispone de su propio Dockerfile. Los archivos locales con credenciales deben mantenerse fuera de Git.
 
-El proyecto contó con un [despliegue académico en Railway](https://sistema-policia.up.railway.app), cuya disponibilidad puede variar.
+## 🌐 Despliegue
+
+[Aplicación desplegada en Railway](https://sistema-policia.up.railway.app).
 
 ## 🧪 Pruebas
 
@@ -106,7 +113,7 @@ Ejecutar desde cada módulo:
 mvn test
 ```
 
-El backend utiliza H2 para las pruebas automatizadas. También se realizan comprobaciones funcionales locales mediante REST y Playwright, sin incorporar Playwright como dependencia del proyecto.
+El backend utiliza JUnit, Mockito y H2 para las pruebas automatizadas. También se realizan comprobaciones funcionales mediante REST y Playwright.
 
 ## 📚 Contexto académico
 
