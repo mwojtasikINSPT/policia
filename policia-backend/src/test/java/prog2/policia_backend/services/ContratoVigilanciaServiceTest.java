@@ -1,5 +1,7 @@
 package prog2.policia_backend.services;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,7 +49,7 @@ class ContratoVigilanciaServiceTest {
         when(rolRepository.findConBloqueoParaHabilitacionByUsuarioCodigo(
                 anyString(), eq(Habilitacion.VIGILANCIA)))
                 .thenReturn(Optional.of(new Rol("VIGILANTE", "VIG", null,
-                        java.util.Set.of(Habilitacion.VIGILANCIA))));
+                        Habilitacion.VIGILANCIA)));
 
         contratoService = new ContratoVigilanciaService(contratoRepository, usuarioRepository, sucursalRepository, autorizadorPermisos, rolRepository);
     }
@@ -58,7 +60,7 @@ class ContratoVigilanciaServiceTest {
 
     private Usuario crearVigilante(Long id, String codigo) {
         Rol rol = new Rol("VIGILANTE", "VIG", null,
-                java.util.Set.of(Habilitacion.VIGILANCIA));
+                Habilitacion.VIGILANCIA);
         Usuario vigilante = new Usuario(
                 "Juan Perez", LocalDate.now().minusYears(30), rol);
         vigilante.cambiarPassword("encoded");
@@ -245,8 +247,8 @@ class ContratoVigilanciaServiceTest {
             contratoService.guardar(
                     crearDTO(LocalDate.now().plusDays(5))
             );
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
     }
@@ -284,8 +286,8 @@ class ContratoVigilanciaServiceTest {
             contratoService.guardar(
                     crearDTO(LocalDate.now().plusDays(5))
             );
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
     }
@@ -307,8 +309,8 @@ class ContratoVigilanciaServiceTest {
             contratoService.guardar(
                     crearDTO(LocalDate.now().plusDays(5))
             );
-            fail("Debía lanzar ContratoVigilanciaDuplicadoException");
-        } catch (ContratoVigilanciaDuplicadoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -359,8 +361,8 @@ class ContratoVigilanciaServiceTest {
             contratoService.actualizar(
                     "CDV00001", new ContratoVigilanciaDTO()
             );
-            fail("Debía lanzar ContratoVigilanciaCumplidoException");
-        } catch (ContratoVigilanciaCumplidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
     }
@@ -379,8 +381,8 @@ class ContratoVigilanciaServiceTest {
 
         try {
             contratoService.actualizar("CDV00001", dto);
-            fail("Debía lanzar FechaInvalidaException");
-        } catch (FechaInvalidaException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
     }
@@ -405,8 +407,8 @@ class ContratoVigilanciaServiceTest {
             contratoService.actualizar(
                     "CDV00001", new ContratoVigilanciaDTO()
             );
-            fail("Debía lanzar ContratoVigilanciaDuplicadoException");
-        } catch (ContratoVigilanciaDuplicadoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
     }
@@ -511,8 +513,8 @@ class ContratoVigilanciaServiceTest {
             ContratoVigilanciaDTO baja = new ContratoVigilanciaDTO();
             baja.setMotivoBaja(MotivoBajaContrato.CIERRE_SUCURSAL);
             contratoService.eliminar("CDV00001", baja);
-            fail("Debía lanzar ContratoVigilanciaCumplidoException");
-        } catch (ContratoVigilanciaCumplidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
     }
@@ -530,8 +532,8 @@ class ContratoVigilanciaServiceTest {
             ContratoVigilanciaDTO baja = new ContratoVigilanciaDTO();
             baja.setMotivoBaja(MotivoBajaContrato.CIERRE_SUCURSAL);
             contratoService.eliminar("CDV00001", baja);
-            fail("Debía lanzar ContratoVigilanciaCumplidoException");
-        } catch (ContratoVigilanciaCumplidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
     }

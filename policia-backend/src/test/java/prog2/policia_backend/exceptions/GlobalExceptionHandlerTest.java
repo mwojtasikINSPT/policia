@@ -57,7 +57,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void manejarConflicto() {
-        RecursoDuplicadoException ex = new RecursoDuplicadoException("RolExistenteException", "Ya existe ese Rol");
+        ConflictoNegocioException ex = new ConflictoNegocioException("RolExistenteException", "Ya existe ese Rol");
 
         ResponseEntity<Map<String, String>> respuesta = handler.manejarConflicto(ex);
 
@@ -92,7 +92,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void respuestaContieneSoloCodigoYMensaje() {
         ResponseEntity<Map<String, String>> respuesta = handler.manejarConflicto(
-                new RecursoDuplicadoException("RolExistenteException", "Ya existe ese Rol"));
+                new ConflictoNegocioException("RolExistenteException", "Ya existe ese Rol"));
 
         assertNotNull(respuesta.getBody());
         assertEquals(2, respuesta.getBody().size());

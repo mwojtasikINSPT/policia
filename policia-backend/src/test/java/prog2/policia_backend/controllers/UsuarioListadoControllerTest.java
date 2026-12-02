@@ -43,7 +43,7 @@ class UsuarioListadoControllerTest {
 
         for (Permiso permiso : permisos) {
             RolPermisoEntidad relacion = new RolPermisoEntidad(
-                    new Rol("TEST", "TES", null, java.util.Set.of()), permiso, Entidad.USUARIO);
+                    new Rol("TEST", "TES", null, null), permiso, Entidad.USUARIO);
             relaciones.add(relacion);
         }
 

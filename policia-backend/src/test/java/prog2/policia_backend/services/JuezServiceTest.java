@@ -1,5 +1,7 @@
 package prog2.policia_backend.services;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -234,8 +236,8 @@ class JuezServiceTest {
 
         try {
             juezService.actualizar("JUE00001", dto);
-            fail("Debía lanzar FechaInvalidaException");
-        } catch (FechaInvalidaException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -252,8 +254,8 @@ class JuezServiceTest {
 
         try {
             juezService.actualizar("JUE00001", new JuezDTO());
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -305,8 +307,8 @@ class JuezServiceTest {
 
         try {
             juezService.eliminar("JUE00001", new JuezDTO());
-            fail("Debía lanzar MotivoBajaInvalidoException");
-        } catch (MotivoBajaInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -326,8 +328,8 @@ class JuezServiceTest {
 
         try {
             juezService.eliminar("JUE00001", dto);
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -347,8 +349,8 @@ class JuezServiceTest {
 
         try {
             juezService.eliminar("JUE00001", dto);
-            fail("Debía lanzar RecursoConDependenciasException");
-        } catch (RecursoConDependenciasException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -401,8 +403,8 @@ class JuezServiceTest {
 
         try {
             juezService.reactivar("JUE00001");
-            fail("Debía lanzar RecursoNoReactivableException");
-        } catch (RecursoNoReactivableException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -416,8 +418,8 @@ class JuezServiceTest {
 
         try {
             juezService.reactivar("JUE00001");
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 

@@ -9,8 +9,6 @@ import org.springframework.test.context.TestPropertySource;
 import prog2.policia_backend.enums.Habilitacion;
 import prog2.policia_backend.models.Rol;
 
-import java.util.Set;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest
@@ -32,7 +30,7 @@ class RolRepositoryTest {
     void setUp() {
         rolRepository.deleteAll();
 
-        rol = new Rol("Administrador", "ADM", "Acceso administrativo", java.util.Set.of());
+        rol = new Rol("Administrador", "ADM", "Acceso administrativo", null);
         rol.asignarCodigo("ROL00001");
 
         rolRepository.saveAndFlush(rol);
@@ -91,15 +89,14 @@ class RolRepositoryTest {
     }
 
     @Test
-    void persisteYRecuperaColeccionDeHabilitaciones() {
-        rol.actualizarHabilitaciones(
-                Set.of(Habilitacion.DEFENSA, Habilitacion.VIGILANCIA));
+    void persisteYRecuperaHabilitacion() {
+        rol.cambiarHabilitacion(Habilitacion.DEFENSA);
         rolRepository.saveAndFlush(rol);
 
         Rol recuperado = rolRepository.findById(rol.getId()).get();
 
-        assertEquals(2, recuperado.getHabilitaciones().size());
+        assertEquals(Habilitacion.DEFENSA, recuperado.getHabilitacion());
         assertTrue(recuperado.tieneHabilitacion(Habilitacion.DEFENSA));
-        assertTrue(recuperado.tieneHabilitacion(Habilitacion.VIGILANCIA));
+        assertFalse(recuperado.tieneHabilitacion(Habilitacion.VIGILANCIA));
     }
 }

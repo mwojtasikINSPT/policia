@@ -1,5 +1,7 @@
 package prog2.policia_backend.services;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -215,8 +217,8 @@ class EntidadBancariaServiceTest {
             entidadService.actualizar(
                     "EBA00001", new EntidadBancariaDTO()
             );
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -328,8 +330,8 @@ class EntidadBancariaServiceTest {
 
         try {
             entidadService.eliminar("EBA00001", dto);
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
     }
@@ -343,8 +345,8 @@ class EntidadBancariaServiceTest {
             entidadService.eliminar(
                     "EBA00001", new EntidadBancariaDTO()
             );
-            fail("Debía lanzar MotivoBajaInvalidoException");
-        } catch (MotivoBajaInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -367,8 +369,8 @@ class EntidadBancariaServiceTest {
 
         try {
             entidadService.eliminar("EBA00001", dto);
-            fail("Debía lanzar RecursoConDependenciasException");
-        } catch (RecursoConDependenciasException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -419,8 +421,8 @@ class EntidadBancariaServiceTest {
 
         try {
             entidadService.reactivar("EBA00001");
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 

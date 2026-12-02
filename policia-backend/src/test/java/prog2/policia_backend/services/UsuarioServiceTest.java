@@ -1,5 +1,7 @@
 package prog2.policia_backend.services;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,7 +64,7 @@ class UsuarioServiceTest {
     }
 
     private Rol crearRol(String nombre, String prefijo) {
-        Rol rol = new Rol(nombre, prefijo, null, java.util.Set.of());
+        Rol rol = new Rol(nombre, prefijo, null, null);
         ReflectionTestUtils.setField(rol, "id", 1L);
         return rol;
     }
@@ -367,8 +369,8 @@ class UsuarioServiceTest {
 
         try {
             usuarioService.actualizar("ADM00001", new UsuarioDTO());
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -430,8 +432,8 @@ class UsuarioServiceTest {
 
         try {
             usuarioService.eliminar("ADM00001", new UsuarioDTO());
-            fail("Debía lanzar MotivoBajaInvalidoException");
-        } catch (MotivoBajaInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -452,8 +454,8 @@ class UsuarioServiceTest {
 
         try {
             usuarioService.eliminar("ADM00001", dto);
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
     }
@@ -507,8 +509,8 @@ class UsuarioServiceTest {
 
         try {
             usuarioService.reactivar("ADM00001");
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
     }
@@ -523,8 +525,8 @@ class UsuarioServiceTest {
 
         try {
             usuarioService.reactivar("ADM00001");
-            fail("Debía lanzar RecursoNoReactivableException");
-        } catch (RecursoNoReactivableException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
     }
@@ -595,8 +597,8 @@ class UsuarioServiceTest {
 
         try {
             usuarioService.cambiarPassword(dto);
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 

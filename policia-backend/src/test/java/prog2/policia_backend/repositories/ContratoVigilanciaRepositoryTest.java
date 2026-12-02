@@ -55,7 +55,7 @@ class ContratoVigilanciaRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        Rol rol = new Rol("Vigilante", "VIG", "Personal de vigilancia", java.util.Set.of());
+        Rol rol = new Rol("Vigilante", "VIG", "Personal de vigilancia", null);
         rol.asignarCodigo("ROL00001");
         rol = rolRepository.saveAndFlush(rol);
 

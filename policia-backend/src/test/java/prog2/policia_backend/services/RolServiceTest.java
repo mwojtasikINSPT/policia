@@ -12,17 +12,19 @@ import prog2.policia_backend.DTOs.RolPermisoEntidadDTO;
 import prog2.policia_backend.enums.Entidad;
 import prog2.policia_backend.enums.Habilitacion;
 import prog2.policia_backend.enums.Permiso;
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
-import prog2.policia_backend.exceptions.RolAbogadoInvalidoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Rol;
 import prog2.policia_backend.models.Usuario;
 import prog2.policia_backend.repositories.AsaltanteRepository;
+import prog2.policia_backend.repositories.CasoJudicialRepository;
 import prog2.policia_backend.repositories.ContratoVigilanciaRepository;
 import prog2.policia_backend.repositories.RolRepository;
 import prog2.policia_backend.repositories.UsuarioRepository;
 import prog2.policia_backend.services.rules.ReglaRetiroDefensa;
+import prog2.policia_backend.services.rules.ReglaRetiroFiscalia;
 import prog2.policia_backend.services.rules.ReglaRetiroVigilancia;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -44,15 +46,18 @@ class RolServiceTest {
         asaltantes = mock(AsaltanteRepository.class);
         contratos = mock(ContratoVigilanciaRepository.class);
 
-        DesvinculacionDefensaService desvinculacion = new DesvinculacionDefensaService(asaltantes);
+        DesvinculacionDefensaService desvinculacionDefensa = new DesvinculacionDefensaService(asaltantes);
+        DesvinculacionFiscaliaService desvinculacionFiscalia = new DesvinculacionFiscaliaService(mock(CasoJudicialRepository.class));
 
         servicio = new RolService(
                 roles,
                 usuarios,
                 List.of(
-                        new ReglaRetiroDefensa(desvinculacion),
-                        new ReglaRetiroVigilancia(contratos)),
-                desvinculacion);
+                        new ReglaRetiroDefensa(desvinculacionDefensa),
+                        new ReglaRetiroVigilancia(contratos),
+                        new ReglaRetiroFiscalia(desvinculacionFiscalia)),
+                desvinculacionDefensa,
+                desvinculacionFiscalia);
     }
 
     @Test
@@ -63,7 +68,7 @@ class RolServiceTest {
 
     @Test
     void noPermiteDarDeBajaRolConUsuariosActivos() {
-        Rol rol = new Rol("SUPERVISOR", "SUP", null, Set.of());
+        Rol rol = new Rol("SUPERVISOR", "SUP", null, null);
         ReflectionTestUtils.setField(rol, "id", 1L);
         when(roles.findByCodigo("ROL1")).thenReturn(Optional.of(rol));
         when(usuarios.existsByRol_IdAndActivoTrue(1L)).thenReturn(true);
@@ -82,7 +87,7 @@ class RolServiceTest {
 
     @Test
     void actualizaPermisosPorEntidad() {
-        Rol rol = new Rol("VIGILANTE", "VIG", null, Set.of());
+        Rol rol = new Rol("VIGILANTE", "VIG", null, null);
         RolPermisoEntidadDTO permiso = new RolPermisoEntidadDTO();
         permiso.setEntidad(Entidad.CONTRATO_VIGILANCIA);
         permiso.setPermiso(Permiso.LECTURA_DATOS_PROPIOS);
@@ -96,28 +101,28 @@ class RolServiceTest {
     }
 
     @Test
-    void actualizaTodasLasHabilitaciones() {
-        Rol rol = new Rol("MULTI", "MUL", null, Set.of());
+    void actualizaHabilitacion() {
+        Rol rol = new Rol("DEFENSOR", "DEF", null, null);
         RolDTO dto = new RolDTO();
-        dto.setHabilitaciones(Set.of(Habilitacion.DEFENSA, Habilitacion.VIGILANCIA));
+        dto.setHabilitacion(Habilitacion.DEFENSA);
 
         when(roles.findConBloqueoByCodigo("ROL1")).thenReturn(Optional.of(rol));
         when(roles.save(rol)).thenReturn(rol);
 
         RolDTO resultado = servicio.actualizar("ROL1", dto);
 
-        assertEquals(2, resultado.getHabilitaciones().size());
+        assertEquals(Habilitacion.DEFENSA, resultado.getHabilitacion());
         assertTrue(rol.tieneHabilitacion(Habilitacion.DEFENSA));
-        assertTrue(rol.tieneHabilitacion(Habilitacion.VIGILANCIA));
+        assertFalse(rol.tieneHabilitacion(Habilitacion.VIGILANCIA));
     }
 
     @Test
     void permiteRetirarDefensaYDesvinculaDefendidos() {
-        Rol rol = new Rol("ABOGADO", "ABO", null, Set.of(Habilitacion.DEFENSA));
+        Rol rol = new Rol("ABOGADO", "ABO", null, Habilitacion.DEFENSA);
         ReflectionTestUtils.setField(rol, "id", 1L);
 
         RolDTO dto = new RolDTO();
-        dto.setHabilitaciones(Set.of());
+        dto.setHabilitacion(null);
 
         Asaltante defendido = mock(Asaltante.class);
 
@@ -135,10 +140,10 @@ class RolServiceTest {
 
     @Test
     void impideRetirarVigilanciaConContratosActivos() {
-        Rol rol = new Rol("VIGILANTE", "VIG", null, Set.of(Habilitacion.VIGILANCIA));
+        Rol rol = new Rol("VIGILANTE", "VIG", null, Habilitacion.VIGILANCIA);
         ReflectionTestUtils.setField(rol, "id", 1L);
         RolDTO dto = new RolDTO();
-        dto.setHabilitaciones(Set.of());
+        dto.setHabilitacion(null);
 
         when(roles.findConBloqueoByCodigo("ROL1")).thenReturn(Optional.of(rol));
         when(contratos.existsByVigilante_Rol_IdAndFechaGreaterThanEqualAndActivoTrue(
@@ -150,38 +155,29 @@ class RolServiceTest {
     }
 
     @Test
-    void permiteRetirarHabilitacionesSinRelaciones() {
-        Rol rol = new Rol("MULTI", "MUL", null,
-                Set.of(Habilitacion.DEFENSA, Habilitacion.VIGILANCIA));
+    void permiteRetirarHabilitacionSinRelaciones() {
+        Rol rol = new Rol("DEFENSOR", "DEF", null, Habilitacion.DEFENSA);
         ReflectionTestUtils.setField(rol, "id", 1L);
         RolDTO dto = new RolDTO();
-        dto.setHabilitaciones(Set.of());
+        dto.setHabilitacion(null);
 
         when(roles.findConBloqueoByCodigo("ROL1")).thenReturn(Optional.of(rol));
         when(roles.save(rol)).thenReturn(rol);
 
         RolDTO resultado = servicio.actualizar("ROL1", dto);
 
-        assertTrue(resultado.getHabilitaciones().isEmpty());
+        assertNull(resultado.getHabilitacion());
         assertFalse(rol.tieneHabilitacion(Habilitacion.DEFENSA));
-        assertFalse(rol.tieneHabilitacion(Habilitacion.VIGILANCIA));
-    }
-
-    @Test
-    void rechazaHabilitacionesNulas() {
-        assertThrows(OperacionNoPermitidaException.class,
-                () -> new Rol("SIN_HABILITACIONES", "SIN", null, null));
     }
 
     @Test
     void impideAsignarAbogadoSinHabilitacionDeDefensa() {
-        Rol rolSinDefensa = new Rol("VIGILANTE", "VIG", null,
-                Set.of(Habilitacion.VIGILANCIA));
+        Rol rolSinDefensa = new Rol("VIGILANTE", "VIG", null, Habilitacion.VIGILANCIA);
         Usuario abogado = new Usuario(
                 "Abogado", LocalDate.of(1990, 1, 1), rolSinDefensa);
         Asaltante asaltante = new Asaltante("Defendido", null);
 
-        assertThrows(RolAbogadoInvalidoException.class,
+        assertThrows(ConflictoNegocioException.class,
                 () -> asaltante.asignarAbogadoDefensor(abogado));
     }
 }

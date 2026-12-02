@@ -52,7 +52,7 @@ class RolIntegrationTest {
     void setUp() {
         rolRepository.deleteAll();
 
-        rol = new Rol("SUPERVISOR", "SUP", "Rol supervisor", Set.of());
+        rol = new Rol("SUPERVISOR", "SUP", "Rol supervisor", null);
         rol.asignarCodigo("ROL00001");
 
         RolPermisoEntidad relacion = new RolPermisoEntidad(rol, Permiso.LECTURA, Entidad.USUARIO);

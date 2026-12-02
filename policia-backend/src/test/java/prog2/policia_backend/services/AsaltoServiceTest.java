@@ -1,5 +1,7 @@
 package prog2.policia_backend.services;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -26,10 +28,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import prog2.policia_backend.DTOs.AsaltoDTO;
 import prog2.policia_backend.enums.MotivoCierreSucursal;
-import prog2.policia_backend.exceptions.RecursoConDependenciasException;
-import prog2.policia_backend.exceptions.RecursoDuplicadoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Asalto;
@@ -322,8 +321,8 @@ class AsaltoServiceTest {
 
         try {
             asaltoService.guardar(dto);
-            fail("Debía lanzar RecursoDuplicadoException");
-        } catch (RecursoDuplicadoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -357,8 +356,8 @@ class AsaltoServiceTest {
 
         try {
             asaltoService.guardar(crearDTO());
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -398,8 +397,8 @@ class AsaltoServiceTest {
 
         try {
             asaltoService.guardar(crearDTO());
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -522,8 +521,8 @@ class AsaltoServiceTest {
 
         try {
             asaltoService.actualizar("AST00001", dto);
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -545,8 +544,8 @@ class AsaltoServiceTest {
 
         try {
             asaltoService.actualizar("AST00001", dto);
-            fail("Debía lanzar RecursoDuplicadoException");
-        } catch (RecursoDuplicadoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -569,8 +568,8 @@ class AsaltoServiceTest {
 
         try {
             asaltoService.actualizar("AST00001", dto);
-            fail("Debía lanzar RecursoConDependenciasException");
-        } catch (RecursoConDependenciasException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 

@@ -1,5 +1,7 @@
 package prog2.policia_backend.services;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,7 +68,7 @@ class SucursalServiceTest {
 
     private ContratoVigilancia crearContrato(Sucursal sucursal) {
         Rol rol = new Rol("VIGILANTE", "VIG", null,
-                java.util.Set.of(prog2.policia_backend.enums.Habilitacion.VIGILANCIA));
+                prog2.policia_backend.enums.Habilitacion.VIGILANCIA);
         Usuario vigilante = new Usuario("Juan Perez", LocalDate.now().minusYears(30), rol);
         ContratoVigilancia contrato = new ContratoVigilancia(
                 LocalDate.now().plusDays(10), true, vigilante, sucursal);
@@ -246,7 +248,7 @@ class SucursalServiceTest {
                 .thenReturn(Optional.of(entidad));
 
         assertThrows(
-                EstadoEntidadInvalidoException.class,
+                ConflictoNegocioException.class,
                 new Executable() {
                     @Override
                     public void execute() throws Throwable {
@@ -304,7 +306,7 @@ class SucursalServiceTest {
                 .thenReturn(Optional.of(sucursal));
 
         assertThrows(
-                EstadoEntidadInvalidoException.class,
+                ConflictoNegocioException.class,
                 new Executable() {
                     @Override
                     public void execute() throws Throwable {
@@ -332,7 +334,7 @@ class SucursalServiceTest {
         dto.setEntidadBancariaCodigo("ENB00001");
 
         assertThrows(
-                EstadoEntidadInvalidoException.class,
+                ConflictoNegocioException.class,
                 new Executable() {
                     @Override
                     public void execute() throws Throwable {
@@ -389,7 +391,7 @@ class SucursalServiceTest {
                 .thenReturn(Optional.of(sucursal));
 
         assertThrows(
-                MotivoBajaInvalidoException.class,
+                ConflictoNegocioException.class,
                 new Executable() {
                     @Override
                     public void execute() throws Throwable {
@@ -414,7 +416,7 @@ class SucursalServiceTest {
         dto.setMotivoCierre(MotivoCierreSucursal.MUDANZA);
 
         assertThrows(
-                EstadoEntidadInvalidoException.class,
+                ConflictoNegocioException.class,
                 new Executable() {
                     @Override
                     public void execute() throws Throwable {
@@ -466,7 +468,7 @@ class SucursalServiceTest {
                 .thenReturn(Optional.of(crearSucursal()));
 
         assertThrows(
-                EstadoEntidadInvalidoException.class,
+                ConflictoNegocioException.class,
                 new Executable() {
                     @Override
                     public void execute() throws Throwable {
@@ -485,7 +487,7 @@ class SucursalServiceTest {
                 .thenReturn(Optional.of(sucursal));
 
         assertThrows(
-                RecursoNoReactivableException.class,
+                ConflictoNegocioException.class,
                 new Executable() {
                     @Override
                     public void execute() throws Throwable {

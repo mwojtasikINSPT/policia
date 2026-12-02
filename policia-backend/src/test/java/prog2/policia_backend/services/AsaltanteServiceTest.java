@@ -1,5 +1,7 @@
 package prog2.policia_backend.services;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -13,8 +15,6 @@ import prog2.policia_backend.DTOs.AsaltanteDTO;
 import prog2.policia_backend.enums.Entidad;
 import prog2.policia_backend.enums.EstadoParticipacionJudicial;
 import prog2.policia_backend.enums.MotivoBajaPersona;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
-import prog2.policia_backend.exceptions.MotivoBajaInvalidoException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Banda;
@@ -53,7 +53,9 @@ class AsaltanteServiceTest {
                 bandaRepository,
                 sentenciaAsaltanteRepository,
                 casoJudicialService,
-                autorizadorPermisos);
+                autorizadorPermisos,
+                mock(prog2.policia_backend.repositories.UsuarioRepository.class),
+                mock(prog2.policia_backend.repositories.RolRepository.class));
     }
 
     private Banda crearBanda() {
@@ -263,8 +265,8 @@ class AsaltanteServiceTest {
 
         try {
             asaltanteService.guardar(dto);
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -351,8 +353,8 @@ class AsaltanteServiceTest {
             asaltanteService.actualizar(
                     "ASS00001", new AsaltanteDTO()
             );
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -399,8 +401,8 @@ class AsaltanteServiceTest {
 
         try {
             asaltanteService.actualizar("ASS00001", dto);
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -484,8 +486,8 @@ class AsaltanteServiceTest {
 
         try {
             asaltanteService.eliminar("ASS00001", new AsaltanteDTO());
-            fail("Debía lanzar MotivoBajaInvalidoException");
-        } catch (MotivoBajaInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -503,8 +505,8 @@ class AsaltanteServiceTest {
 
         try {
             asaltanteService.eliminar("ASS00001", dto);
-            fail("Debía lanzar MotivoBajaInvalidoException");
-        } catch (MotivoBajaInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -525,8 +527,8 @@ class AsaltanteServiceTest {
 
         try {
             asaltanteService.eliminar("ASS00001", dto);
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 

@@ -1,5 +1,7 @@
 package prog2.policia_backend.services;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -14,12 +16,8 @@ import prog2.policia_backend.DTOs.CasoJudicialDTO;
 import prog2.policia_backend.DTOs.SentenciaAsaltanteDTO;
 import prog2.policia_backend.enums.EstadoCasoJudicial;
 import prog2.policia_backend.enums.EstadoParticipacionJudicial;
-import prog2.policia_backend.exceptions.AsaltanteNoParticipaEnAsaltoException;
-import prog2.policia_backend.exceptions.RecursoDuplicadoException;
-import prog2.policia_backend.exceptions.CasoSentenciadoException;
 import prog2.policia_backend.exceptions.DatosCondenaInvalidosException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Asalto;
@@ -60,7 +58,9 @@ class CasoJudicialServiceTest {
                 asaltoRepository,
                 juezRepository,
                 asaltanteRepository,
-                sentenciaAsaltanteRepository
+                sentenciaAsaltanteRepository,
+                mock(prog2.policia_backend.repositories.UsuarioRepository.class),
+                mock(prog2.policia_backend.repositories.RolRepository.class)
         );
     }
 
@@ -234,8 +234,8 @@ class CasoJudicialServiceTest {
 
         try {
             casoJudicialService.guardar(crearDTO());
-            fail("Debía lanzar RecursoDuplicadoException");
-        } catch (RecursoDuplicadoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -273,8 +273,8 @@ class CasoJudicialServiceTest {
 
         try {
             casoJudicialService.guardar(crearDTO());
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -291,8 +291,8 @@ class CasoJudicialServiceTest {
 
         try {
             casoJudicialService.guardar(crearDTO());
-            fail("Debía lanzar EstadoEntidadInvalidoException");
-        } catch (EstadoEntidadInvalidoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -651,8 +651,8 @@ class CasoJudicialServiceTest {
             casoJudicialService.registrarSentencia(
                     "CJU00001", "ASS00002", true, 5
             );
-            fail("Debía lanzar AsaltanteNoParticipaEnAsaltoException");
-        } catch (AsaltanteNoParticipaEnAsaltoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
@@ -744,8 +744,8 @@ class CasoJudicialServiceTest {
             casoJudicialService.registrarSentencia(
                     "CJU00001", "ASS00001", true, 5
             );
-            fail("Debía lanzar CasoSentenciadoException");
-        } catch (CasoSentenciadoException e) {
+            fail("Debía lanzar ConflictoNegocioException");
+        } catch (ConflictoNegocioException e) {
             assertNotNull(e);
         }
 
