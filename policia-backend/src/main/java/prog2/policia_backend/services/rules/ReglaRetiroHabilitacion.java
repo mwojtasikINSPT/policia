@@ -7,5 +7,5 @@ public interface ReglaRetiroHabilitacion {
 
     Habilitacion getHabilitacion();
 
-    void prepararRetiro(Rol rol);
+    void prepararRetiro(Rol rol, boolean desvinculacionConfirmada);
 }

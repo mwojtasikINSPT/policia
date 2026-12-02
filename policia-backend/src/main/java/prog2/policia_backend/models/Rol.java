@@ -1,5 +1,6 @@
 package prog2.policia_backend.models;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import java.util.ArrayList;
@@ -17,7 +18,6 @@ import prog2.policia_backend.enums.Entidad;
 import prog2.policia_backend.enums.Habilitacion;
 import prog2.policia_backend.enums.Permiso;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 
 @Entity
 @Getter
@@ -43,14 +43,9 @@ public class Rol extends EntidadAuditable {
 
     private Boolean activo = true;
 
-    @ElementCollection(fetch = FetchType.LAZY)
-    @CollectionTable(
-            name = "rol_habilitacion",
-            joinColumns = @JoinColumn(name = "rol_id"))
     @Enumerated(EnumType.STRING)
-    @Column(name = "habilitacion", nullable = false)
-    @Getter(AccessLevel.NONE)
-    private Set<Habilitacion> habilitaciones = new HashSet<>();
+    @Column(name = "habilitacion")
+    private Habilitacion habilitacion;
 
     @OneToMany(mappedBy = "rol")
     private List<Usuario> usuarios = new ArrayList<>();
@@ -62,11 +57,11 @@ public class Rol extends EntidadAuditable {
             String nombre,
             String prefijo,
             String descripcion,
-            Set<Habilitacion> habilitaciones) {
+            Habilitacion habilitacion) {
         cambiarNombre(nombre);
         cambiarPrefijo(prefijo);
         cambiarDescripcion(descripcion);
-        actualizarHabilitaciones(habilitaciones);
+        cambiarHabilitacion(habilitacion);
     }
 
     public void asignarCodigo(String codigo) {
@@ -97,45 +92,20 @@ public class Rol extends EntidadAuditable {
         this.descripcion = descripcion;
     }
 
-    public Set<Habilitacion> getHabilitaciones() {
-        return Collections.unmodifiableSet(habilitaciones);
-    }
-
     public boolean tieneHabilitacion(Habilitacion habilitacion) {
-        validarHabilitacion(habilitacion);
-        return habilitaciones.contains(habilitacion);
-    }
-
-    public void agregarHabilitacion(Habilitacion habilitacion) {
-        validarHabilitacion(habilitacion);
-        habilitaciones.add(habilitacion);
-    }
-
-    public void retirarHabilitacion(Habilitacion habilitacion) {
-        validarHabilitacion(habilitacion);
-        habilitaciones.remove(habilitacion);
-    }
-
-    public void actualizarHabilitaciones(Set<Habilitacion> habilitaciones) {
-        if (habilitaciones == null) {
-            throw new OperacionNoPermitidaException("Las habilitaciones no pueden ser nulas.");
-        }
-        for (Habilitacion habilitacion : habilitaciones) {
-            validarHabilitacion(habilitacion);
-        }
-        this.habilitaciones.clear();
-        this.habilitaciones.addAll(habilitaciones);
-    }
-
-    private void validarHabilitacion(Habilitacion habilitacion) {
         if (habilitacion == null) {
             throw new OperacionNoPermitidaException("La habilitación no puede ser nula.");
         }
+        return this.habilitacion == habilitacion;
+    }
+
+    public void cambiarHabilitacion(Habilitacion habilitacion) {
+        this.habilitacion = habilitacion;
     }
 
     public void validarPuedeDarseDeBaja() {
         if (!activo) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "RolYaInactivoException",
                     "El rol ya se encuentra inactivo");
         }
@@ -148,7 +118,7 @@ public class Rol extends EntidadAuditable {
 
     public void reactivar() {
         if (activo) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "RolYaActivoException",
                     "El rol ya se encuentra activo");
         }

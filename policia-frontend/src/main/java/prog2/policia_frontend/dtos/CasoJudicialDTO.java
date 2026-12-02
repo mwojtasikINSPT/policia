@@ -17,6 +17,7 @@ public class CasoJudicialDTO {
     private String asaltoCodigo;
     private List<String> asaltanteCodigos = new ArrayList<>();
     private String juezCodigo;
+    private String fiscalCodigo;
     private String codigo;
     private Boolean activo;
     private String estado;
@@ -78,6 +79,9 @@ public class CasoJudicialDTO {
     public String getJuezCodigo() {
         return juezCodigo;
     }
+
+    public String getFiscalCodigo() { return fiscalCodigo; }
+    public void setFiscalCodigo(String fiscalCodigo) { this.fiscalCodigo = fiscalCodigo; }
 
     public void setJuezCodigo(String juezCodigo) {
         this.juezCodigo = juezCodigo;

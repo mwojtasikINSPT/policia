@@ -1,5 +1,14 @@
 package prog2.policia_backend.services;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
+import java.util.ArrayList;
+import org.springframework.security.access.prepost.PreAuthorize;
+import prog2.policia_backend.DTOs.ProfesionalDisponibleDTO;
+import prog2.policia_backend.DTOs.ResultadoAsignacionAbogadoDTO;
+import prog2.policia_backend.enums.Habilitacion;
+import prog2.policia_backend.models.Usuario;
+import prog2.policia_backend.repositories.UsuarioRepository;
+import prog2.policia_backend.repositories.RolRepository;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,7 +22,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import prog2.policia_backend.DTOs.AsaltanteDTO;
 import prog2.policia_backend.enums.Entidad;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.repositories.AsaltanteRepository;
 import prog2.policia_backend.repositories.BandaRepository;
@@ -34,6 +42,8 @@ public class AsaltanteService {
     private final SentenciaAsaltanteRepository sentenciaAsaltanteRepository;
     private final CasoJudicialService casoJudicialService;
     private final AutorizadorPermisos autorizadorPermisos;
+    private final UsuarioRepository usuarioRepository;
+    private final RolRepository rolRepository;
 
     public List<AsaltanteDTO> listar(Boolean activo) {
         List<Asaltante> asaltantes = asaltanteRepository.findAll();
@@ -168,11 +178,75 @@ public class AsaltanteService {
         Banda banda = resultado.get();
 
         if (!banda.isActivo()) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "BandaInactivaException",
                     "No se puede asignar, la banda está dada de baja");
         }
 
         return banda;
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasAuthority('ESCRITURA_ASALTANTE')")
+    public List<ProfesionalDisponibleDTO> listarAbogadosDisponibles() {
+        List<ProfesionalDisponibleDTO> resultado = new ArrayList<>();
+        for (Usuario usuario : usuarioRepository.findDisponiblesPorHabilitacion(Habilitacion.DEFENSA)) {
+            resultado.add(new ProfesionalDisponibleDTO(usuario.getCodigo(), usuario.getNombre()));
+        }
+        return resultado;
+    }
+
+    @Transactional
+    @PreAuthorize("hasAuthority('ESCRITURA_ASALTANTE')")
+    public ResultadoAsignacionAbogadoDTO asignarAbogadoDefensor(String asaltanteCodigo, String abogadoCodigo) {
+        Usuario abogado = obtenerAbogado(abogadoCodigo);
+        Asaltante asaltante = obtenerAsaltanteBloqueado(asaltanteCodigo);
+        String anterior = codigoAbogado(asaltante);
+        asaltante.asignarAbogadoDefensor(abogado);
+        asaltanteRepository.save(asaltante);
+        String mensaje = "Abogado asignado correctamente";
+        if (abogado.getCodigo().equals(anterior)) {
+            mensaje = "El abogado ya estaba asignado al asaltante";
+        } else if (anterior != null) {
+            mensaje = "Abogado reasignado correctamente";
+        }
+        return new ResultadoAsignacionAbogadoDTO(asaltante.getCodigo(), anterior, abogado.getCodigo(), mensaje);
+    }
+
+    @Transactional
+    @PreAuthorize("hasAuthority('ESCRITURA_ASALTANTE')")
+    public ResultadoAsignacionAbogadoDTO desvincularAbogadoDefensor(String codigo) {
+        Asaltante asaltante = obtenerAsaltanteBloqueado(codigo);
+        String anterior = codigoAbogado(asaltante);
+        asaltante.desvincularAbogadoDefensor();
+        asaltanteRepository.save(asaltante);
+        String mensaje = anterior == null ? "El asaltante ya se encontraba sin abogado" : "Abogado desvinculado correctamente";
+        return new ResultadoAsignacionAbogadoDTO(asaltante.getCodigo(), anterior, null, mensaje);
+    }
+
+    private String codigoAbogado(Asaltante asaltante) {
+        return asaltante.getAbogadoDefensor() == null ? null : asaltante.getAbogadoDefensor().getCodigo();
+    }
+
+    private Asaltante obtenerAsaltanteBloqueado(String codigo) {
+        Optional<Asaltante> resultado = asaltanteRepository.findConBloqueoByCodigo(codigo.trim().toUpperCase(java.util.Locale.ROOT));
+        if (resultado.isEmpty()) {
+            throw new RecursoNoEncontradoException("Asaltante", codigo);
+        }
+        return resultado.get();
+    }
+
+    private Usuario obtenerAbogado(String codigo) {
+        String codigoNormalizado = codigo.trim().toUpperCase(java.util.Locale.ROOT);
+        Optional<Usuario> resultado = usuarioRepository.findConBloqueoByCodigo(codigoNormalizado);
+        if (resultado.isEmpty()) {
+            throw new RecursoNoEncontradoException("Abogado defensor", codigo, "AbogadoNoEncontradoException");
+        }
+        // La consulta bloqueada valida el estado actual, incluso si el rol ya estaba cargado.
+        if (rolRepository.findConBloqueoParaHabilitacionByUsuarioCodigo(
+                codigoNormalizado, Habilitacion.DEFENSA).isEmpty()) {
+            throw new ConflictoNegocioException("RolAbogadoInvalidoException", "El defensor debe tener usuario y rol activos y habilitación para defensa");
+        }
+        return resultado.get();
     }
 }

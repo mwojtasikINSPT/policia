@@ -1,5 +1,6 @@
 package prog2.policia_backend.services;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,9 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import prog2.policia_backend.DTOs.ContratoVigilanciaDTO;
 import prog2.policia_backend.DTOs.UsuarioDTO;
 import prog2.policia_backend.enums.Entidad;
-import prog2.policia_backend.exceptions.ContratoVigilanciaDuplicadoException;
-import prog2.policia_backend.exceptions.FechaInvalidaException;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.ContratoVigilancia;
@@ -107,7 +105,7 @@ public class ContratoVigilanciaService {
         boolean existeOtroContrato = estaOcupado(vigilante, fecha, contrato.getId());
 
         if (existeOtroContrato) {
-            throw new ContratoVigilanciaDuplicadoException();
+            throw new ConflictoNegocioException("ContratoVigilanciaDuplicadoException", "El vigilante ya tiene un contrato activo en esa fecha");
         }
 
         if (dto.getFecha() != null) {
@@ -252,7 +250,7 @@ public class ContratoVigilanciaService {
             throw new RecursoNoEncontradoException("Vigilante habilitado", codigo);
         }
         if (!vigilante.isActivo() || !Boolean.TRUE.equals(vigilante.getRol().getActivo())) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "PersonaInactivaException",
                     "No se puede modificar, la persona está dada de baja");
         }
@@ -267,7 +265,7 @@ public class ContratoVigilanciaService {
 
     private void validarContratoDuplicado(Usuario vigilante, LocalDate fecha) {
         if (estaOcupado(vigilante, fecha, null)) {
-            throw new ContratoVigilanciaDuplicadoException();
+            throw new ConflictoNegocioException("ContratoVigilanciaDuplicadoException", "El vigilante ya tiene un contrato activo en esa fecha");
         }
     }
 
@@ -282,7 +280,7 @@ public class ContratoVigilanciaService {
     @Transactional(readOnly = true)
     public List<UsuarioDTO> listarVigilantesDisponibles(LocalDate fecha, String contratoCodigo) {
         if (fecha.isBefore(LocalDate.now())) {
-            throw new FechaInvalidaException(
+            throw new ConflictoNegocioException(
                     "FechaPasadaException",
                     "La fecha a guardar no puede ser pasada.");
         }
@@ -318,7 +316,7 @@ public class ContratoVigilanciaService {
         Sucursal sucursal = obtenerSucursal(codigo);
 
         if (!sucursal.isActivo()) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "SucursalYaCerradaException",
                     "La sucursal ya está cerrada.");
         }

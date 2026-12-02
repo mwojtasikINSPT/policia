@@ -1,5 +1,6 @@
 package prog2.policia_backend.DTOs;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.LocalDateTime;
@@ -10,7 +11,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.NotEmpty;
 
-import lombok.AllArgsConstructor;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -22,7 +23,6 @@ import prog2.policia_backend.enums.Habilitacion;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 public class RolDTO {
 
     private Long id;
@@ -42,7 +42,19 @@ public class RolDTO {
 
     private String descripcion;
 
-    private Set<Habilitacion> habilitaciones;
+    private Habilitacion habilitacion;
+
+    @JsonIgnore
+    @Setter(AccessLevel.NONE)
+    private boolean habilitacionInformada;
+
+    public void setHabilitacion(Habilitacion habilitacion) {
+        this.habilitacion = habilitacion;
+        this.habilitacionInformada = true;
+    }
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Boolean confirmarDesvinculacionFiscalia;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Boolean activo;

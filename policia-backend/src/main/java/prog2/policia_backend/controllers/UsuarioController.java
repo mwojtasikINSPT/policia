@@ -1,5 +1,8 @@
 package prog2.policia_backend.controllers;
 
+import prog2.policia_backend.DTOs.ProfesionalDisponibleDTO;
+import prog2.policia_backend.services.AsaltanteService;
+import prog2.policia_backend.services.CasoJudicialService;
 import java.util.List;
 
 import jakarta.validation.Valid;
@@ -29,6 +32,8 @@ import prog2.policia_backend.validations.OnUpdate;
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
+    private final AsaltanteService asaltanteService;
+    private final CasoJudicialService casoJudicialService;
 
     @GetMapping
     @PreAuthorize("hasAnyAuthority('LECTURA_USUARIO', 'LECTURA_DATOS_PROPIOS_USUARIO')")
@@ -99,5 +104,15 @@ public class UsuarioController {
     @GetMapping("/motivos-baja")
     public ResponseEntity<List<MotivoBajaPersona>> listarMotivosBaja() {
         return ResponseEntity.ok(List.of(MotivoBajaPersona.values()));
+    }
+
+    @GetMapping("/abogados-disponibles")
+    public List<ProfesionalDisponibleDTO> listarAbogadosDisponibles() {
+        return asaltanteService.listarAbogadosDisponibles();
+    }
+
+    @GetMapping("/fiscales-disponibles")
+    public List<ProfesionalDisponibleDTO> listarFiscalesDisponibles() {
+        return casoJudicialService.listarFiscalesDisponibles();
     }
 }

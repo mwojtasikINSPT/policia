@@ -26,8 +26,8 @@ public interface RolRepository extends JpaRepository<Rol, Long> {
     Optional<Rol> findConBloqueoByCodigo(String codigo);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select r from Rol r join r.usuarios u join r.habilitaciones h " +
-            "where u.codigo = :codigo and u.activo = true and r.activo = true and h = :habilitacion")
+    @Query("select r from Rol r join r.usuarios u " +
+            "where u.codigo = :codigo and u.activo = true and r.activo = true and r.habilitacion = :habilitacion")
     Optional<Rol> findConBloqueoParaHabilitacionByUsuarioCodigo(
             @Param("codigo") String codigo,
             @Param("habilitacion") Habilitacion habilitacion);

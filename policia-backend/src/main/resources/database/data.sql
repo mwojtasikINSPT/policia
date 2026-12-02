@@ -12,13 +12,10 @@
 -- =========================================================
 
 
-INSERT INTO rol (id, activo, fecha_creacion, codigo, creado_por, descripcion, nombre, prefijo) VALUES
-(1, true, NOW(), 'ROL00001', 'SISTEMA', 'Rol con permisos administrativos del sistema', 'ADMINISTRADOR', 'ADM'),
-(2, true, NOW(), 'ROL00002', 'SISTEMA', 'Rol para personal de investigación', 'INVESTIGADOR', 'INV'),
-(3, true, NOW(), 'ROL00003', 'SISTEMA', 'Rol para personal de vigilancia', 'VIGILANTE', 'VIG');
-
-INSERT INTO rol_habilitacion (rol_id, habilitacion) VALUES
-(3, 'VIGILANCIA');
+INSERT INTO rol (id, activo, fecha_creacion, codigo, creado_por, descripcion, nombre, prefijo, habilitacion) VALUES
+(1, true, NOW(), 'ROL00001', 'SISTEMA', 'Rol con permisos administrativos del sistema', 'ADMINISTRADOR', 'ADM', NULL),
+(2, true, NOW(), 'ROL00002', 'SISTEMA', 'Rol para personal de investigación', 'INVESTIGADOR', 'INV', NULL),
+(3, true, NOW(), 'ROL00003', 'SISTEMA', 'Rol para personal de vigilancia', 'VIGILANTE', 'VIG', 'VIGILANCIA');
 
 
 -- Permisos vinculados a cada entidad del modelo actual.
@@ -417,11 +414,8 @@ INSERT INTO sentencia_asaltante (caso_judicial_id, asaltante_id, sentenciado, co
 (10, 30, false, false, 0, 'PENDIENTE', 'SISTEMA', NOW());
 
 -- Rol y permisos de abogado defensor para la carga inicial de una base vacia.
-INSERT INTO rol (activo, fecha_creacion, codigo, creado_por, descripcion, nombre, prefijo)
-VALUES (true, NOW(), 'ROL00004', 'SISTEMA', 'Abogado defensor', 'ABOGADO_DEFENSOR', 'ABO');
-
-INSERT INTO rol_habilitacion (rol_id, habilitacion)
-SELECT id, 'DEFENSA' FROM rol WHERE nombre = 'ABOGADO_DEFENSOR';
+INSERT INTO rol (activo, fecha_creacion, codigo, creado_por, descripcion, nombre, prefijo, habilitacion)
+VALUES (true, NOW(), 'ROL00004', 'SISTEMA', 'Abogado defensor', 'ABOGADO_DEFENSOR', 'ABO', 'DEFENSA');
 
 INSERT INTO rol_permiso_entidad (rol_id, permiso, entidad)
 SELECT r.id, 'LECTURA_DATOS_PROPIOS', 'USUARIO' FROM rol r
@@ -485,3 +479,86 @@ SELECT 'Testimonio de descargo para el defendido pendiente de sentencia.', '2026
        u.id, a.id, c.id, NOW(), 'SISTEMA'
 FROM usuario u, asaltante a, caso_judicial c
 WHERE u.codigo = 'ABO00002' AND a.codigo = 'ASS00021' AND c.codigo = 'CJU00010';
+
+-- Fiscalía: permisos propios sin acceso a listados generales ni escritura de sentencias.
+INSERT INTO rol (activo, fecha_creacion, codigo, creado_por, descripcion, nombre, prefijo, habilitacion)
+VALUES (true, NOW(), 'ROL00005', 'SISTEMA', 'Fiscal con casos judiciales asignados', 'FISCAL', 'FIS', 'FISCALIA');
+
+INSERT INTO rol_permiso_entidad (rol_id, permiso, entidad)
+SELECT id, 'LECTURA_DATOS_PROPIOS', 'USUARIO' FROM rol WHERE nombre = 'FISCAL';
+INSERT INTO rol_permiso_entidad (rol_id, permiso, entidad)
+SELECT id, 'CAMBIAR_CONTRASENA_PROPIA', 'USUARIO' FROM rol WHERE nombre = 'FISCAL';
+INSERT INTO rol_permiso_entidad (rol_id, permiso, entidad)
+SELECT id, 'LECTURA_DATOS_PROPIOS', 'ASALTANTE' FROM rol WHERE nombre = 'FISCAL';
+INSERT INTO rol_permiso_entidad (rol_id, permiso, entidad)
+SELECT id, 'LECTURA_DATOS_PROPIOS', 'CASO_JUDICIAL' FROM rol WHERE nombre = 'FISCAL';
+INSERT INTO rol_permiso_entidad (rol_id, permiso, entidad)
+SELECT id, 'LECTURA_DATOS_PROPIOS', 'SENTENCIA_ASALTANTE' FROM rol WHERE nombre = 'FISCAL';
+INSERT INTO rol_permiso_entidad (rol_id, permiso, entidad)
+SELECT id, 'LECTURA_DATOS_PROPIOS', 'PRUEBA_DEFENSA' FROM rol WHERE nombre = 'FISCAL';
+INSERT INTO rol_permiso_entidad (rol_id, permiso, entidad)
+SELECT id, 'LECTURA_DATOS_PROPIOS', 'PRUEBA_CULPABILIDAD' FROM rol WHERE nombre = 'FISCAL';
+INSERT INTO rol_permiso_entidad (rol_id, permiso, entidad)
+SELECT id, 'ESCRITURA', 'PRUEBA_CULPABILIDAD' FROM rol WHERE nombre = 'FISCAL';
+
+-- Lectura general autorizada y lectura propia de defensores actualmente asignados.
+INSERT INTO rol_permiso_entidad (rol_id, permiso, entidad)
+SELECT id, 'LECTURA', 'PRUEBA_CULPABILIDAD' FROM rol WHERE nombre IN ('ADMINISTRADOR', 'INVESTIGADOR');
+INSERT INTO rol_permiso_entidad (rol_id, permiso, entidad)
+SELECT id, 'LECTURA_DATOS_PROPIOS', 'PRUEBA_CULPABILIDAD' FROM rol WHERE nombre = 'ABOGADO_DEFENSOR';
+
+-- Usuarios ficticios; contraseña académica local: 1234.
+INSERT INTO usuario (activo, fecha_creacion, fecha_nacimiento, rol_id, codigo, creado_por, nombre, password)
+SELECT true, NOW(), '1986-02-10', id, 'FIS00001', 'SISTEMA', 'Carolina Fiscal', '$2a$10$OqCtZ31qaW5pW.Ny3rDybewssfEZ/cfNk3bDadlM.GiL033ckHTLy'
+FROM rol WHERE nombre = 'FISCAL';
+INSERT INTO usuario (activo, fecha_creacion, fecha_nacimiento, rol_id, codigo, creado_por, nombre, password)
+SELECT true, NOW(), '1988-07-18', id, 'FIS00002', 'SISTEMA', 'Diego Fiscal', '$2a$10$OqCtZ31qaW5pW.Ny3rDybewssfEZ/cfNk3bDadlM.GiL033ckHTLy'
+FROM rol WHERE nombre = 'FISCAL';
+INSERT INTO usuario (activo, motivo_baja, fecha_creacion, fecha_nacimiento, rol_id, codigo, creado_por, nombre, password)
+SELECT false, 'RENUNCIA', NOW(), '1991-11-05', id, 'FIS00003', 'SISTEMA', 'Elena Fiscal Inactiva', '$2a$10$OqCtZ31qaW5pW.Ny3rDybewssfEZ/cfNk3bDadlM.GiL033ckHTLy'
+FROM rol WHERE nombre = 'FISCAL';
+
+-- Casos abiertos, cerrado y sin fiscal; las pruebas históricas no dependen de esta asignación.
+UPDATE caso_judicial SET fiscal_id = (SELECT id FROM usuario WHERE codigo = 'FIS00001')
+WHERE codigo IN ('CJU00001', 'CJU00002', 'CJU00010');
+UPDATE caso_judicial SET fiscal_id = (SELECT id FROM usuario WHERE codigo = 'FIS00002')
+WHERE codigo = 'CJU00006';
+
+INSERT INTO prueba_culpabilidad (descripcion, fecha_presentacion, fiscal_id, caso_judicial_id, fecha_creacion, creado_por)
+SELECT 'Informe presentado antes del cierre del caso; disponible solo para consulta.',
+       '2026-09-13 09:00:00', u.id, c.id, NOW(), 'SISTEMA'
+FROM usuario u, caso_judicial c
+WHERE u.codigo = 'FIS00001' AND c.codigo = 'CJU00001';
+
+INSERT INTO prueba_culpabilidad (descripcion, fecha_presentacion, fiscal_id, caso_judicial_id, fecha_creacion, creado_por)
+SELECT 'Registro de movimientos aportado por la fiscalía del caso abierto.',
+       '2026-09-26 12:00:00', u.id, c.id, NOW(), 'SISTEMA'
+FROM usuario u, caso_judicial c
+WHERE u.codigo = 'FIS00001' AND c.codigo = 'CJU00002';
+
+INSERT INTO prueba_culpabilidad (descripcion, fecha_presentacion, fiscal_id, caso_judicial_id, fecha_creacion, creado_por)
+SELECT 'Declaración incorporada al caso asignado al segundo fiscal.',
+       '2026-10-03 12:00:00', u.id, c.id, NOW(), 'SISTEMA'
+FROM usuario u, caso_judicial c
+WHERE u.codigo = 'FIS00002' AND c.codigo = 'CJU00006';
+
+-- Autor anterior: FIS00002 no conserva acceso a CJU00010 por haber presentado esta prueba.
+INSERT INTO prueba_culpabilidad (descripcion, fecha_presentacion, fiscal_id, caso_judicial_id, fecha_creacion, creado_por)
+SELECT 'Prueba histórica del fiscal anterior, conservada tras la reasignación del caso.',
+       '2026-10-21 09:00:00', u.id, c.id, NOW(), 'SISTEMA'
+FROM usuario u, caso_judicial c
+WHERE u.codigo = 'FIS00002' AND c.codigo = 'CJU00010';
+
+INSERT INTO prueba_culpabilidad (descripcion, fecha_presentacion, fiscal_id, caso_judicial_id, fecha_creacion, creado_por)
+SELECT 'Ampliación textual presentada por la fiscal actualmente asignada.',
+       '2026-10-23 10:00:00', u.id, c.id, NOW(), 'SISTEMA'
+FROM usuario u, caso_judicial c
+WHERE u.codigo = 'FIS00001' AND c.codigo = 'CJU00010';
+
+-- Adjunto TXT de defensa para comprobar descarga fiscal autorizada sin archivos externos.
+INSERT INTO archivo_prueba_defensa (prueba_id, nombre_original, tipo_contenido, tamano, contenido, fecha_creacion, creado_por)
+SELECT p.id, 'declaracion-defensa.txt', 'text/plain', OCTET_LENGTH('Declaracion ficticia de defensa.'),
+       CONVERT('Declaracion ficticia de defensa.' USING utf8mb4), NOW(), 'SISTEMA'
+FROM prueba_defensa p JOIN caso_judicial c ON c.id = p.caso_judicial_id
+JOIN usuario u ON u.id = p.abogado_id JOIN asaltante a ON a.id = p.asaltante_id
+WHERE c.codigo = 'CJU00010' AND u.codigo = 'ABO00002' AND a.codigo = 'ASS00021';

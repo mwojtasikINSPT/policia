@@ -17,6 +17,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import prog2.policia_backend.enums.MotivoBajaPersona;
+import prog2.policia_backend.enums.Habilitacion;
 import prog2.policia_backend.validations.OnCreate;
 import prog2.policia_backend.validations.OnUpdate;
 
@@ -41,6 +42,9 @@ public class UsuarioDTO {
     private String rol;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Habilitacion habilitacion;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Integer defendidosDesvinculados;
 
     @NotNull(groups = OnCreate.class)
@@ -50,6 +54,9 @@ public class UsuarioDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Integer edad;
     private MotivoBajaPersona motivoBaja;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Boolean confirmarDesvinculacionFiscalia;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Boolean activo;

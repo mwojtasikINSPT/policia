@@ -1,5 +1,6 @@
 package prog2.policia_backend.services;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -8,10 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import prog2.policia_backend.DTOs.AsaltoDTO;
-import prog2.policia_backend.exceptions.RecursoConDependenciasException;
-import prog2.policia_backend.exceptions.RecursoDuplicadoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Asalto;
@@ -113,7 +111,7 @@ public class AsaltoService {
             for (Asaltante existente : asalto.getAsaltantes()) {
                 if (!contieneAsaltante(nuevosAsaltantes, existente.getId())) {
                     if (caso != null) {
-                        throw new RecursoConDependenciasException(
+                        throw new ConflictoNegocioException(
                                 "AsaltanteConCasoJudicialException",
                                 "No se puede eliminar al asaltante, tiene Caso Judicial iniciado. Gestionar antes de eliminar");
                     }
@@ -206,7 +204,7 @@ public class AsaltoService {
         Asaltante asaltante = obtenerAsaltante(codigo);
 
         if (!asaltante.isActivo()) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "PersonaInactivaException",
                     "No se puede modificar, la persona está dada de baja");
         }
@@ -228,7 +226,7 @@ public class AsaltoService {
         Sucursal sucursal = obtenerSucursal(codigo);
 
         if (!sucursal.isActivo()) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "SucursalYaCerradaException",
                     "La sucursal ya está cerrada.");
         }
@@ -263,13 +261,13 @@ public class AsaltoService {
             if (contieneAsaltante(asalto.getAsaltantes(), asaltante.getId())
                     || asaltante.isActivo()) {
                 if (contieneAsaltante(resultado, asaltante.getId())) {
-                    throw new RecursoDuplicadoException(
+                    throw new ConflictoNegocioException(
                             "AsaltanteDuplicadoException",
                             "No se puede agregar un asaltante duplicado al mismo asalto.");
                 }
                 resultado.add(asaltante);
             } else {
-                throw new EstadoEntidadInvalidoException(
+                throw new ConflictoNegocioException(
                         "PersonaInactivaException",
                         "No se puede modificar, la persona está dada de baja");
             }
@@ -281,7 +279,7 @@ public class AsaltoService {
         for (int i = 0; i < codigos.size(); i++) {
             for (int j = i + 1; j < codigos.size(); j++) {
                 if (codigos.get(i).equals(codigos.get(j))) {
-                    throw new RecursoDuplicadoException(
+                    throw new ConflictoNegocioException(
                             "AsaltanteDuplicadoException",
                             "No se puede agregar un asaltante duplicado al mismo asalto.");
                 }

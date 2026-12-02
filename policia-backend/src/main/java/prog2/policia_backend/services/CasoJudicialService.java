@@ -1,5 +1,14 @@
 package prog2.policia_backend.services;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
+import java.util.Locale;
+import org.springframework.security.access.prepost.PreAuthorize;
+import prog2.policia_backend.DTOs.ProfesionalDisponibleDTO;
+import prog2.policia_backend.DTOs.ResultadoAsignacionFiscalDTO;
+import prog2.policia_backend.enums.Habilitacion;
+import prog2.policia_backend.models.Usuario;
+import prog2.policia_backend.repositories.RolRepository;
+import prog2.policia_backend.repositories.UsuarioRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -11,10 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import prog2.policia_backend.DTOs.CasoJudicialDTO;
 import prog2.policia_backend.DTOs.SentenciaAsaltanteDTO;
-import prog2.policia_backend.exceptions.AsaltanteNoParticipaEnAsaltoException;
-import prog2.policia_backend.exceptions.RecursoDuplicadoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Asalto;
@@ -38,6 +44,8 @@ public class CasoJudicialService {
     private final JuezRepository juezRepository;
     private final AsaltanteRepository asaltanteRepository;
     private final SentenciaAsaltanteRepository sentenciaAsaltanteRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final RolRepository rolRepository;
 
     @Transactional(readOnly = true)
     public List<CasoJudicialDTO> listar() {
@@ -60,7 +68,7 @@ public class CasoJudicialService {
         Juez juez = obtenerJuezActivo(dto.getJuezCodigo());
 
         if (casoJudicialRepository.existsByAsalto_Id(asalto.getId())) {
-            throw new RecursoDuplicadoException(
+            throw new ConflictoNegocioException(
                     "CasoJudicialYaExistenteException",
                     "Ya existe un caso judicial para este asalto y asaltante");
         }
@@ -71,7 +79,7 @@ public class CasoJudicialService {
 
         for (Asaltante asaltante : asalto.getAsaltantes()) {
             if (!asaltante.isActivo()) {
-                throw new EstadoEntidadInvalidoException(
+                throw new ConflictoNegocioException(
                         "PersonaInactivaException",
                         "No se puede modificar, la persona está dada de baja");
             }
@@ -95,7 +103,7 @@ public class CasoJudicialService {
 
     @Transactional
     public CasoJudicialDTO actualizar(String codigo, CasoJudicialDTO dto) {
-        CasoJudicial caso = obtenerCaso(codigo);
+        CasoJudicial caso = obtenerCasoBloqueado(codigo);
 
         caso.validarActivo();
 
@@ -135,14 +143,14 @@ public class CasoJudicialService {
 
     @Transactional
     public void eliminar(String codigo) {
-        CasoJudicial caso = obtenerCaso(codigo);
+        CasoJudicial caso = obtenerCasoBloqueado(codigo);
         caso.cerrarManualmente();
         casoJudicialRepository.save(caso);
     }
 
     @Transactional
     public CasoJudicialDTO reactivar(String codigo, String motivo) {
-        CasoJudicial caso = obtenerCaso(codigo);
+        CasoJudicial caso = obtenerCasoBloqueado(codigo);
         caso.reabrirPorApelacion(motivo);
 
         return convertirADTO(casoJudicialRepository.save(caso));
@@ -162,6 +170,7 @@ public class CasoJudicialService {
         dto.setSentenciado(caso.isSentenciado());
         dto.setAsaltoCodigo(caso.getAsalto().getCodigo());
         dto.setJuezCodigo(caso.getJuez().getCodigo());
+        dto.setFiscalCodigo(caso.getFiscal() == null ? null : caso.getFiscal().getCodigo());
         dto.setEstado(caso.getEstado());
         dto.setMotivoReapertura(caso.getMotivoReapertura());
 
@@ -178,6 +187,14 @@ public class CasoJudicialService {
         dto.setModificadoPor(caso.getModificadoPor());
 
         return dto;
+    }
+
+    private CasoJudicial obtenerCasoBloqueado(String codigo) {
+        Optional<CasoJudicial> resultado = casoJudicialRepository.findConBloqueoByCodigo(codigo);
+        if (resultado.isEmpty()) {
+            throw new RecursoNoEncontradoException("CasoJudicial", codigo);
+        }
+        return resultado.get();
     }
 
     private CasoJudicial obtenerCaso(String codigo) {
@@ -224,7 +241,7 @@ public class CasoJudicialService {
         Juez juez = obtenerJuez(codigo);
 
         if (!juez.isActivo()) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "PersonaInactivaException",
                     "No se puede modificar, la persona está dada de baja");
         }
@@ -234,7 +251,7 @@ public class CasoJudicialService {
 
     @Transactional
     public void registrarSentencia(String casoCodigo, String asaltanteCodigo, boolean condenado, int tiempoCarcel) {
-        CasoJudicial caso = obtenerCaso(casoCodigo);
+        CasoJudicial caso = obtenerCasoBloqueado(casoCodigo);
         Asaltante asaltante = obtenerAsaltante(asaltanteCodigo);
 
         caso.validarActivo();
@@ -249,7 +266,7 @@ public class CasoJudicialService {
         }
 
         if (!participa) {
-            throw new AsaltanteNoParticipaEnAsaltoException();
+            throw new ConflictoNegocioException("AsaltanteNoParticipaEnAsaltoException", "El asaltante indicado no participó del asalto");
         }
 
         Optional<SentenciaAsaltante> resultado = sentenciaAsaltanteRepository.findByCasoJudicial_IdAndAsaltante_Id(caso.getId(), asaltante.getId());
@@ -268,7 +285,7 @@ public class CasoJudicialService {
 
     @Transactional
     public void modificarSentencia(String casoCodigo, String asaltanteCodigo, boolean condenado, int tiempoCarcel) {
-        CasoJudicial caso = obtenerCaso(casoCodigo);
+        CasoJudicial caso = obtenerCasoBloqueado(casoCodigo);
         Asaltante asaltante = obtenerAsaltante(asaltanteCodigo);
 
         caso.validarActivo();
@@ -318,7 +335,7 @@ public class CasoJudicialService {
 
     @Transactional
     public void actualizarEstadoCaso(Long casoId) {
-        Optional<CasoJudicial> resultado = casoJudicialRepository.findById(casoId);
+        Optional<CasoJudicial> resultado = casoJudicialRepository.findConBloqueoById(casoId);
 
         if (resultado.isEmpty()) {
             throw new RecursoNoEncontradoException("CasoJudicial", String.valueOf(casoId));
@@ -334,5 +351,70 @@ public class CasoJudicialService {
         caso.actualizarEstadoPorParticipaciones(participaciones);
 
         casoJudicialRepository.save(caso);
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasAuthority('ESCRITURA_CASO_JUDICIAL')")
+    public List<ProfesionalDisponibleDTO> listarFiscalesDisponibles() {
+        List<ProfesionalDisponibleDTO> resultado = new ArrayList<>();
+        for (Usuario usuario : usuarioRepository.findDisponiblesPorHabilitacion(Habilitacion.FISCALIA)) {
+            resultado.add(new ProfesionalDisponibleDTO(usuario.getCodigo(), usuario.getNombre()));
+        }
+        return resultado;
+    }
+
+    @Transactional
+    @PreAuthorize("hasAuthority('ESCRITURA_CASO_JUDICIAL')")
+    public ResultadoAsignacionFiscalDTO asignarFiscal(String casoCodigo, String fiscalCodigo) {
+        Usuario fiscal = obtenerFiscal(fiscalCodigo);
+        CasoJudicial caso = obtenerCasoParaAsignacion(casoCodigo);
+        String anterior = codigoFiscal(caso);
+        caso.asignarFiscal(fiscal);
+        casoJudicialRepository.save(caso);
+        String mensaje = "Fiscal asignado correctamente.";
+        if (fiscal.getCodigo().equals(anterior)) {
+            mensaje = "El fiscal ya estaba asignado al caso.";
+        } else if (anterior != null) {
+            mensaje = "Fiscal reasignado correctamente.";
+        }
+        return new ResultadoAsignacionFiscalDTO(caso.getCodigo(), anterior, fiscal.getCodigo(), mensaje);
+    }
+
+    @Transactional
+    @PreAuthorize("hasAuthority('ESCRITURA_CASO_JUDICIAL')")
+    public ResultadoAsignacionFiscalDTO desvincularFiscal(String codigo) {
+        CasoJudicial caso = obtenerCasoParaAsignacion(codigo);
+        String anterior = codigoFiscal(caso);
+        caso.desvincularFiscal();
+        casoJudicialRepository.save(caso);
+        String mensaje = anterior == null ? "El caso ya se encontraba sin fiscal." : "Fiscal desvinculado correctamente.";
+        return new ResultadoAsignacionFiscalDTO(caso.getCodigo(), anterior, null, mensaje);
+    }
+
+    private Usuario obtenerFiscal(String codigo) {
+        String normalizado = codigo.trim().toUpperCase(Locale.ROOT);
+        Optional<Usuario> resultado = usuarioRepository.findConBloqueoByCodigo(normalizado);
+        if (resultado.isEmpty()) {
+            throw new RecursoNoEncontradoException("Fiscal", codigo);
+        }
+        // El orden usuario, rol, caso coincide con la presentación de pruebas.
+        if (rolRepository.findConBloqueoParaHabilitacionByUsuarioCodigo(normalizado, Habilitacion.FISCALIA).isEmpty()) {
+            throw new ConflictoNegocioException("FiscalNoHabilitadoException",
+                    "El fiscal y su rol deben estar activos y habilitados para fiscalía.");
+        }
+        return resultado.get();
+    }
+
+    private CasoJudicial obtenerCasoParaAsignacion(String codigo) {
+        Optional<CasoJudicial> resultado = casoJudicialRepository
+                .findConBloqueoByCodigo(codigo.trim().toUpperCase(Locale.ROOT));
+        if (resultado.isEmpty()) {
+            throw new RecursoNoEncontradoException("Caso judicial", codigo);
+        }
+        return resultado.get();
+    }
+
+    private String codigoFiscal(CasoJudicial caso) {
+        return caso.getFiscal() == null ? null : caso.getFiscal().getCodigo();
     }
 }

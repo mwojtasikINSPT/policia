@@ -1,5 +1,6 @@
 package prog2.policia_backend.services;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import prog2.policia_backend.DTOs.SucursalDTO;
 import prog2.policia_backend.enums.MotivoBajaContrato;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.ContratoVigilancia;
 import prog2.policia_backend.models.Sucursal;
@@ -79,7 +79,7 @@ public class SucursalService {
         Sucursal sucursal = obtenerSucursal(codigo);
 
         if (!sucursal.isActivo()) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "SucursalYaCerradaException",
                     "La sucursal ya está cerrada.");
         }
@@ -121,7 +121,7 @@ public class SucursalService {
     public SucursalDTO reactivar(String codigo) {
         Sucursal sucursal = obtenerSucursal(codigo);
         if (!sucursal.getEntidadBancaria().isActivo()) {
-            throw new EstadoEntidadInvalidoException();
+            throw new ConflictoNegocioException("EntidadInactivaException", "La entidad se encuentra inactiva.");
         }
         sucursal.reactivar();
 
@@ -166,7 +166,7 @@ public class SucursalService {
     private EntidadBancaria obtenerEntidadBancariaActiva(String codigo) {
         EntidadBancaria entidad = obtenerEntidad(codigo);
         if (!entidad.isActivo()) {
-            throw new EstadoEntidadInvalidoException();
+            throw new ConflictoNegocioException("EntidadInactivaException", "La entidad se encuentra inactiva.");
         }
         return entidad;
     }

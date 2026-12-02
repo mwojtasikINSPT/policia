@@ -13,6 +13,7 @@ public class UsuarioDTO {
     private LocalDate fechaNacimiento;
     private Integer edad;
     private String rol;
+    private String habilitacion;
     private String motivoBaja;
     private Boolean activo;
     private LocalDateTime fechaCreacion;
@@ -65,6 +66,14 @@ public class UsuarioDTO {
 
     public String getRol() {
         return rol;
+    }
+
+    public String getHabilitacion() {
+        return habilitacion;
+    }
+
+    public void setHabilitacion(String habilitacion) {
+        this.habilitacion = habilitacion;
     }
 
     public void setRol(String rol) {

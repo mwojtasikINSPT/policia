@@ -2,6 +2,8 @@ package prog2.policia_backend.services;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.EnumMap;
 import java.util.Optional;
 
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ import prog2.policia_backend.models.Rol;
 import prog2.policia_backend.models.Usuario;
 import prog2.policia_backend.security.AutorizadorPermisos;
 import prog2.policia_backend.services.rules.ReglaBajaUsuario;
+import prog2.policia_backend.services.rules.ResultadoReglaBajaUsuario;
 import prog2.policia_backend.DTOs.ResultadoBajaUsuarioDTO;
 import prog2.policia_backend.repositories.RolRepository;
 import prog2.policia_backend.utils.GeneradorCodigo;
@@ -49,6 +52,7 @@ public class UsuarioService {
         return listarPropio(autenticacion.getName(), activo);
     }
 
+    @Transactional(readOnly = true)
     public UsuarioDTO buscarPorCodigoAutorizado(String codigo, Authentication autenticacion) {
         if (!autorizadorPermisos.puedeLeerTodo(autenticacion, Entidad.USUARIO)
                 && (!autorizadorPermisos.puedeLeerPropios(autenticacion, Entidad.USUARIO)
@@ -78,8 +82,12 @@ public class UsuarioService {
         return resultado;
     }
 
+    @Transactional(readOnly = true)
     public UsuarioDTO buscarPorCodigo(String codigo) {
-        return convertirADTO(obtenerUsuario(codigo));
+        Usuario usuario = obtenerUsuario(codigo);
+        UsuarioDTO dto = convertirADTO(usuario);
+        dto.setHabilitacion(usuario.getRol().getHabilitacion());
+        return dto;
     }
 
     @Transactional
@@ -143,24 +151,31 @@ public class UsuarioService {
 
         usuario.validarPuedeDarseDeBaja(dto.getMotivoBaja());
 
-        int desvinculados = prepararBajaUsuario(usuario);
+        List<ResultadoReglaBajaUsuario> resultados = prepararBajaUsuario(usuario,
+                Boolean.TRUE.equals(dto.getConfirmarDesvinculacionFiscalia()));
         usuario.darDeBaja(dto.getMotivoBaja());
 
         usuarioRepository.save(usuario);
-        boolean teniaDefendidos = desvinculados > 0;
-        String mensaje = "Usuario dado de baja.";
-        if (teniaDefendidos) {
-            mensaje += " Defendidos desvinculados: " + desvinculados;
+        Map<Entidad, Integer> desvinculaciones = new EnumMap<>(Entidad.class);
+        StringBuilder mensaje = new StringBuilder("Usuario dado de baja.");
+        for (ResultadoReglaBajaUsuario resultado : resultados) {
+            if (resultado.getCantidad() > 0) {
+                Integer anterior = desvinculaciones.get(resultado.getEntidad());
+                int cantidad = resultado.getCantidad() + (anterior == null ? 0 : anterior);
+                desvinculaciones.put(resultado.getEntidad(), cantidad);
+                mensaje.append(" ").append(resultado.getMensaje());
+            }
         }
-        return new ResultadoBajaUsuarioDTO(usuario.getCodigo(), teniaDefendidos ? desvinculados : null, mensaje);
+        return new ResultadoBajaUsuarioDTO(usuario.getCodigo(), desvinculaciones.get(Entidad.ASALTANTE),
+                mensaje.toString(), desvinculaciones);
     }
 
-    private int prepararBajaUsuario(Usuario usuario) {
-        int desvinculados = 0;
+    private List<ResultadoReglaBajaUsuario> prepararBajaUsuario(Usuario usuario, boolean desvinculacionConfirmada) {
+        List<ResultadoReglaBajaUsuario> resultados = new ArrayList<>();
         for (ReglaBajaUsuario regla : reglasBajaUsuario) {
-            desvinculados += regla.prepararBaja(usuario);
+            resultados.add(regla.prepararBaja(usuario, desvinculacionConfirmada));
         }
-        return desvinculados;
+        return resultados;
     }
 
     private Usuario obtenerUsuarioBloqueado(String codigo) {

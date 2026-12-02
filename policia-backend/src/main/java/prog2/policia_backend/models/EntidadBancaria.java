@@ -1,5 +1,6 @@
 package prog2.policia_backend.models;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -18,8 +19,6 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 import prog2.policia_backend.enums.MotivoBajaEntidadBancaria;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
-import prog2.policia_backend.exceptions.MotivoBajaInvalidoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 
 //Cada EB tiene varias sucursales
@@ -56,12 +55,12 @@ public class EntidadBancaria extends EntidadAuditable {
 
     public void validarPuedeDarseDeBaja(MotivoBajaEntidadBancaria motivo) {
         if (!activo) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "EntidadYaInactivaException",
                     "La entidad ya está inactiva");
         }
         if (motivo == null) {
-            throw new MotivoBajaInvalidoException();
+            throw new ConflictoNegocioException("MotivoBajaObligatorioException", "El motivo de baja es obligatorio");
         }
     }
 
@@ -73,7 +72,7 @@ public class EntidadBancaria extends EntidadAuditable {
 
     public void reactivar() {
         if (activo) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "EntidadYaActivaException",
                     "La entidad bancaria ya está activa");
         }

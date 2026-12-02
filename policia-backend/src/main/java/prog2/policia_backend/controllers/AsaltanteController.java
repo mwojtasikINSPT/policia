@@ -1,5 +1,8 @@
 package prog2.policia_backend.controllers;
 
+import jakarta.validation.Valid;
+import prog2.policia_backend.DTOs.AsignacionAbogadoDTO;
+import prog2.policia_backend.DTOs.ResultadoAsignacionAbogadoDTO;
 import java.util.List;
 
 import jakarta.validation.groups.Default;
@@ -65,4 +68,15 @@ public class AsaltanteController {
         return ResponseEntity.noContent().build();
     }
 
+
+    @PutMapping("/{codigo}/abogado-defensor")
+    public ResultadoAsignacionAbogadoDTO asignarAbogado(@PathVariable String codigo,
+            @Valid @RequestBody AsignacionAbogadoDTO dto) {
+        return asaltanteService.asignarAbogadoDefensor(codigo, dto.getAbogadoCodigo());
+    }
+
+    @DeleteMapping("/{codigo}/abogado-defensor")
+    public ResultadoAsignacionAbogadoDTO desvincularAbogado(@PathVariable String codigo) {
+        return asaltanteService.desvincularAbogadoDefensor(codigo);
+    }
 }

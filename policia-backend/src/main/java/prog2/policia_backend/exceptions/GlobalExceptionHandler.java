@@ -1,5 +1,8 @@
 package prog2.policia_backend.exceptions;
 
+import org.springframework.context.MessageSourceResolvable;
+import org.springframework.validation.method.ParameterValidationResult;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -100,25 +103,9 @@ public class GlobalExceptionHandler {
     }
 
     // Devuelve 409 para los conflictos de reglas de negocio.
-    @ExceptionHandler({
-        AdministradorNoPuedeDarseDeBajaException.class,
-        DefendidoNoInvolucradoException.class,
-        RolAbogadoInvalidoException.class,
-        AsaltanteNoParticipaEnAsaltoException.class,
-        CasoSentenciadoException.class,
-        CasoCerradoParaPruebaException.class,
-        ContratoVigilanciaCumplidoException.class,
-        ContratoVigilanciaDuplicadoException.class,
-        VigilanteConContratoFuturoException.class,
-        EstadoEntidadInvalidoException.class,
-        FechaInvalidaException.class,
-        MotivoBajaInvalidoException.class,
-        RecursoConDependenciasException.class,
-        RecursoDuplicadoException.class,
-        RecursoNoReactivableException.class
-    })
-    public ResponseEntity<Map<String, String>> manejarConflicto(RuntimeException ex) {
-        return crearRespuesta(HttpStatus.CONFLICT, obtenerCodigoError(ex), ex.getMessage());
+    @ExceptionHandler(ConflictoNegocioException.class)
+    public ResponseEntity<Map<String, String>> manejarConflicto(ConflictoNegocioException ex) {
+        return crearRespuesta(HttpStatus.CONFLICT, ex.getCodigoError(), ex.getMessage());
     }
 
     // Devuelve 400 cuando el JSON recibido es inválido.
@@ -197,28 +184,6 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(estado).body(respuesta);
     }
 
-    private String obtenerCodigoError(RuntimeException ex) {
-        if (ex instanceof EstadoEntidadInvalidoException) {
-            return ((EstadoEntidadInvalidoException) ex).getCodigoError();
-        }
-        if (ex instanceof FechaInvalidaException) {
-            return ((FechaInvalidaException) ex).getCodigoError();
-        }
-        if (ex instanceof MotivoBajaInvalidoException) {
-            return ((MotivoBajaInvalidoException) ex).getCodigoError();
-        }
-        if (ex instanceof RecursoConDependenciasException) {
-            return ((RecursoConDependenciasException) ex).getCodigoError();
-        }
-        if (ex instanceof RecursoDuplicadoException) {
-            return ((RecursoDuplicadoException) ex).getCodigoError();
-        }
-        if (ex instanceof RecursoNoReactivableException) {
-            return ((RecursoNoReactivableException) ex).getCodigoError();
-        }
-        return ex.getClass().getSimpleName();
-    }
-
     private boolean esErrorValidacionCondena(String codigoError) {
         return "CasoCondenadoSinCarcelException".equals(codigoError)
                 || "CasoSinCondenaConCarcelException".equals(codigoError);
@@ -228,5 +193,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(org.springframework.web.bind.MissingServletRequestParameterException.class)
     public ResponseEntity<Map<String, String>> manejarParametroObligatorio(org.springframework.web.bind.MissingServletRequestParameterException ex) {
         return crearRespuesta(HttpStatus.BAD_REQUEST, "PARAMETRO_OBLIGATORIO", "El parámetro " + ex.getParameterName() + " es obligatorio");
+    }
+
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<Map<String, String>> manejarValidacionesParametros(HandlerMethodValidationException ex) {
+        StringBuilder mensaje = new StringBuilder();
+        for (ParameterValidationResult resultado : ex.getParameterValidationResults()) {
+            for (MessageSourceResolvable error : resultado.getResolvableErrors()) {
+                if (mensaje.length() > 0) {
+                    mensaje.append("; ");
+                }
+                mensaje.append(resultado.getMethodParameter().getParameterName());
+                mensaje.append(": ");
+                mensaje.append(error.getDefaultMessage());
+            }
+        }
+        return crearRespuesta(HttpStatus.BAD_REQUEST, "VALIDACION_INVALIDA", mensaje.toString());
     }
 }

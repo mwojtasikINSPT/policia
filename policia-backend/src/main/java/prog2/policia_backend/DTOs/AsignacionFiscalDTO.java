@@ -4,12 +4,10 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Solicitud de asignación sin modificar otros atributos del caso. */
 @Getter
 @Setter
-public class ConsultaPruebasDefensaDTO {
+public class AsignacionFiscalDTO {
     @NotBlank
-    private String asaltanteCodigo;
-
-    @NotBlank
-    private String casoCodigo;
+    private String fiscalCodigo;
 }

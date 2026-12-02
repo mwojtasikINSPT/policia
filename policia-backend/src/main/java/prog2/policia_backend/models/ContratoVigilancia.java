@@ -1,12 +1,10 @@
 package prog2.policia_backend.models;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import lombok.Getter;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import prog2.policia_backend.enums.MotivoBajaContrato;
-import prog2.policia_backend.exceptions.ContratoVigilanciaCumplidoException;
-import prog2.policia_backend.exceptions.FechaInvalidaException;
-import prog2.policia_backend.exceptions.MotivoBajaInvalidoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -58,14 +56,14 @@ public class ContratoVigilancia extends EntidadAuditable {
 
     public void validarActivo() {
         if (!Boolean.TRUE.equals(activo)) {
-            throw new ContratoVigilanciaCumplidoException();
+            throw new ConflictoNegocioException("ContratoVigilanciaCumplidoException", "No se puede eliminar un contrato de vigilancia ya iniciado o cumplido");
         }
     }
 
     public void validarModificable() {
         validarActivo();
         if (fecha == null || fecha.isBefore(LocalDate.now())) {
-            throw new ContratoVigilanciaCumplidoException();
+            throw new ConflictoNegocioException("ContratoVigilanciaCumplidoException", "No se puede eliminar un contrato de vigilancia ya iniciado o cumplido");
         }
     }
 
@@ -74,7 +72,7 @@ public class ContratoVigilancia extends EntidadAuditable {
             throw new OperacionNoPermitidaException("La fecha del contrato es obligatoria.");
         }
         if (fecha.isBefore(LocalDate.now())) {
-            throw new FechaInvalidaException(
+            throw new ConflictoNegocioException(
                     "FechaPasadaException",
                     "La fecha a guardar no puede ser pasada.");
         }
@@ -82,16 +80,16 @@ public class ContratoVigilancia extends EntidadAuditable {
 
     public void validarPuedeDarseDeBaja(MotivoBajaContrato motivo) {
         if (!Boolean.TRUE.equals(activo)) {
-            throw new ContratoVigilanciaCumplidoException();
+            throw new ConflictoNegocioException("ContratoVigilanciaCumplidoException", "No se puede eliminar un contrato de vigilancia ya iniciado o cumplido");
         }
         if (fecha == null) {
             throw new OperacionNoPermitidaException("La fecha del contrato es obligatoria.");
         }
         if (fecha.isBefore(LocalDate.now())) {
-            throw new ContratoVigilanciaCumplidoException();
+            throw new ConflictoNegocioException("ContratoVigilanciaCumplidoException", "No se puede eliminar un contrato de vigilancia ya iniciado o cumplido");
         }
         if (motivo == null) {
-            throw new MotivoBajaInvalidoException();
+            throw new ConflictoNegocioException("MotivoBajaObligatorioException", "El motivo de baja es obligatorio");
         }
     }
 

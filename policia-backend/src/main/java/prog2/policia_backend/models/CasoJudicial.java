@@ -1,5 +1,6 @@
 package prog2.policia_backend.models;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -7,12 +8,15 @@ import java.util.Collections;
 import lombok.Getter;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 import prog2.policia_backend.enums.EstadoCasoJudicial;
 import prog2.policia_backend.enums.EstadoParticipacionJudicial;
+import prog2.policia_backend.enums.Habilitacion;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 
-//Relaciona Asalto, Asaltante y Juez con cada caso judicial: Asalto 1 - 1 CasoJudicial N - 1 Juez
+// Relaciona el caso con su asalto, juez, participaciones y fiscal opcional.
 @Entity
+@DynamicUpdate
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(uniqueConstraints = {
@@ -37,6 +41,11 @@ public class CasoJudicial extends EntidadAuditable {
     @JoinColumn(name = "juez_id", nullable = false)
     private Juez juez;
 
+    //nuevo atributo para fiscal, puede ser null si no hay fiscal asignado
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "fiscal_id")
+    private Usuario fiscal;
+
     @OneToMany(mappedBy = "casoJudicial")
     private List<SentenciaAsaltante> sentencias = new ArrayList<>();
 
@@ -60,6 +69,25 @@ public class CasoJudicial extends EntidadAuditable {
             throw new OperacionNoPermitidaException("El juez del caso judicial es obligatorio.");
         }
         this.juez = nuevoJuez;
+    }
+
+    //nuevo método para asignar fiscal, valida que el fiscal y su rol estén activos y habilitados para fiscalía
+    public void asignarFiscal(Usuario fiscal) {
+        validarActivo();
+        if (fiscal == null) {
+            throw new OperacionNoPermitidaException("El fiscal es obligatorio para asignarlo.");
+        }
+        if (!fiscal.isActivo() || fiscal.getRol() == null
+                || !Boolean.TRUE.equals(fiscal.getRol().getActivo())
+                || !fiscal.getRol().tieneHabilitacion(Habilitacion.FISCALIA)) {
+            throw new ConflictoNegocioException("FiscalNoHabilitadoException",
+                    "El fiscal y su rol deben estar activos y habilitados para fiscalía.");
+        }
+        this.fiscal = fiscal;
+    }
+
+    public void desvincularFiscal() {
+        this.fiscal = null;
     }
 
     public void validarActivo() {

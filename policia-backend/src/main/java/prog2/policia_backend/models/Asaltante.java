@@ -1,5 +1,6 @@
 package prog2.policia_backend.models;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -16,11 +17,8 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
-import prog2.policia_backend.exceptions.RolAbogadoInvalidoException;
 import prog2.policia_backend.enums.MotivoBajaPersona;
 import prog2.policia_backend.enums.Habilitacion;
-import prog2.policia_backend.exceptions.MotivoBajaInvalidoException;
 
 @Entity
 @Getter
@@ -74,7 +72,7 @@ public class Asaltante extends EntidadAuditable {
             throw new OperacionNoPermitidaException("La banda es obligatoria para asignar un asaltante.");
         }
         if (!banda.isActivo()) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "BandaInactivaException",
                     "No se puede asignar, la banda está dada de baja");
         }
@@ -87,7 +85,7 @@ public class Asaltante extends EntidadAuditable {
 
     public void validarActivo() {
         if (!activo) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "PersonaInactivaException",
                     "No se puede modificar, la persona está dada de baja");
         }
@@ -95,15 +93,15 @@ public class Asaltante extends EntidadAuditable {
 
     public void validarPuedeDarseDeBaja(MotivoBajaPersona motivo) {
         if (!activo) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "PersonaYaInactivaException",
                     "La persona ya está dada de baja");
         }
         if (motivo == null) {
-            throw new MotivoBajaInvalidoException();
+            throw new ConflictoNegocioException("MotivoBajaObligatorioException", "El motivo de baja es obligatorio");
         }
         if (motivo != MotivoBajaPersona.FALLECIMIENTO) {
-            throw new MotivoBajaInvalidoException(
+            throw new ConflictoNegocioException(
                     "MotivoBajaAsaltanteInvalidoException",
                     "Un asaltante solo puede ser dado de baja por fallecimiento");
         }
@@ -121,10 +119,10 @@ public class Asaltante extends EntidadAuditable {
         }
         if (abogado.getRol() == null || !abogado.getRol().tieneHabilitacion(Habilitacion.DEFENSA)
                 || !Boolean.TRUE.equals(abogado.getRol().getActivo())) {
-            throw new RolAbogadoInvalidoException();
+            throw new ConflictoNegocioException("RolAbogadoInvalidoException", "El defensor debe tener usuario y rol activos y habilitación para defensa");
         }
         if (!abogado.isActivo()) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "AbogadoInactivoException",
                     "El abogado defensor está inactivo");
         }

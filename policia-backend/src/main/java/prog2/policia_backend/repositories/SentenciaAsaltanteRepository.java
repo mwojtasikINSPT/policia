@@ -15,4 +15,6 @@ public interface SentenciaAsaltanteRepository extends JpaRepository<SentenciaAsa
     Optional<SentenciaAsaltante> findByCasoJudicial_IdAndAsaltante_Id(Long casoId, Long asaltanteId);
 
     boolean existsByCasoJudicial_IdAndAsaltante_Id(Long casoId, Long asaltanteId);
+
+    boolean existsByCasoJudicial_IdAndAsaltante_AbogadoDefensor_Id(Long casoId, Long abogadoId);
 }

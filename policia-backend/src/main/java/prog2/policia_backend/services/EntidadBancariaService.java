@@ -1,5 +1,6 @@
 package prog2.policia_backend.services;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -10,8 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import prog2.policia_backend.DTOs.EntidadBancariaDTO;
-import prog2.policia_backend.exceptions.RecursoConDependenciasException;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.EntidadBancaria;
@@ -66,7 +65,7 @@ public class EntidadBancariaService {
         EntidadBancaria entidad = obtenerEntidad(codigo);
 
         if (!entidad.isActivo()) {
-            throw new EstadoEntidadInvalidoException();
+            throw new ConflictoNegocioException("EntidadInactivaException", "La entidad se encuentra inactiva.");
         }
         if (dto.getNombre() != null && !dto.getNombre().isBlank()) {
             String nombre = NormalizadorTexto.normalizarParaGuardar(dto.getNombre());
@@ -93,7 +92,7 @@ public class EntidadBancariaService {
 
         entidadBancaria.validarPuedeDarseDeBaja(dto.getMotivoBaja());
         if (sucursalRepository.existsByEntidadBancaria_IdAndActivoTrue(entidadBancaria.getId())) {
-            throw new RecursoConDependenciasException(
+            throw new ConflictoNegocioException(
                     "EntidadBancariaConSucursalesException",
                     "No se puede dar de baja la entidad bancaria porque tiene sucursales activas");
         }

@@ -1,16 +1,13 @@
 package prog2.policia_backend.models;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Collections;
 import java.util.Iterator;
-import prog2.policia_backend.exceptions.RecursoDuplicadoException;
-import prog2.policia_backend.exceptions.RecursoConDependenciasException;
-import prog2.policia_backend.exceptions.FechaInvalidaException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import lombok.Getter;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -73,7 +70,7 @@ public class Asalto extends EntidadAuditable {
             throw new OperacionNoPermitidaException("La fecha del asalto es obligatoria.");
         }
         if (fecha.isAfter(LocalDate.now())) {
-            throw new FechaInvalidaException(
+            throw new ConflictoNegocioException(
                     "FechaFuturaException",
                     "La fecha a guardar no puede ser futura.");
         }
@@ -96,13 +93,13 @@ public class Asalto extends EntidadAuditable {
         }
         for (Asaltante existente : asaltantes) {
             if (esMismoAsaltante(existente, asaltante)) {
-                throw new RecursoDuplicadoException(
+                throw new ConflictoNegocioException(
                         "AsaltanteDuplicadoException",
                         "No se puede agregar un asaltante duplicado al mismo asalto.");
             }
         }
         if (!asaltante.isActivo()) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "PersonaInactivaException",
                     "No se puede modificar, la persona está dada de baja");
         }
@@ -111,7 +108,7 @@ public class Asalto extends EntidadAuditable {
 
     public void quitarAsaltante(Asaltante asaltante) {
         if (casoJudicial != null) {
-            throw new RecursoConDependenciasException(
+            throw new ConflictoNegocioException(
                     "AsaltanteConCasoJudicialException",
                     "No se puede eliminar al asaltante, tiene Caso Judicial iniciado. Gestionar antes de eliminar");
         }

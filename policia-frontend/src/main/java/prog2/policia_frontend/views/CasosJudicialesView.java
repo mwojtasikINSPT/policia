@@ -29,12 +29,14 @@ import prog2.policia_frontend.clients.CasoJudicialClient;
 import prog2.policia_frontend.clients.JuezClient;
 import prog2.policia_frontend.clients.PruebaDefensaClient;
 import prog2.policia_frontend.components.PruebasDefensaDialog;
+import prog2.policia_frontend.components.PruebasCulpabilidadDialog;
 import prog2.policia_frontend.components.PaginadorGrid;
 import prog2.policia_frontend.dtos.AsaltanteDTO;
 import prog2.policia_frontend.dtos.AsaltoDTO;
 import prog2.policia_frontend.dtos.CasoJudicialDTO;
 import prog2.policia_frontend.dtos.JuezDTO;
 import prog2.policia_frontend.dtos.SentenciaAsaltanteDTO;
+import prog2.policia_frontend.dtos.UsuarioDTO;
 import prog2.policia_frontend.layouts.MainLayout;
 import prog2.policia_frontend.security.PermisosInterfaz;
 import prog2.policia_frontend.utils.NormalizadorBusqueda;
@@ -94,6 +96,24 @@ public class CasosJudicialesView extends VerticalLayout implements BeforeEnterOb
             return codigos == null || codigos.isEmpty() ? "Sin participantes" : String.join(", ", codigos);
         }).setHeader("Asaltantes").setAutoWidth(true).setFlexGrow(1);
         tabla.addColumn(CasoJudicialDTO::getJuezCodigo).setHeader("Juez").setAutoWidth(true);
+        tabla.addColumn(c -> c.getFiscalCodigo() == null ? "Sin fiscal" : c.getFiscalCodigo())
+                .setHeader("Fiscal").setAutoWidth(true);
+        if (permisosInterfaz.puedeModificarCasos()) {
+            tabla.addComponentColumn(c -> {
+                Button asignar = new Button(c.getFiscalCodigo() == null ? "Asignar fiscal" : "Reasignar fiscal",
+                        e -> abrirAsignacionFiscal(c));
+                asignar.setEnabled(Boolean.TRUE.equals(c.getActivo()) && !"CERRADO".equals(obtenerEstado(c)));
+                asignar.setTooltipText("Solo se permite asignar o reasignar fiscales en casos activos y abiertos.");
+                Button quitar = new Button("Desvincular fiscal", e -> confirmarDesvinculacionFiscal(c));
+                quitar.setEnabled(c.getFiscalCodigo() != null);
+                return new HorizontalLayout(asignar, quitar);
+            }).setHeader("Asignación fiscal").setAutoWidth(true);
+        }
+        if (permisosInterfaz.puedeConsultarPruebasCulpabilidad()) {
+            tabla.addComponentColumn(c -> new Button("Pruebas de culpabilidad", e ->
+                    new PruebasCulpabilidadDialog(casoJudicialClient, permisosInterfaz, c.getCodigo(), false).open()))
+                    .setHeader("Culpabilidad").setAutoWidth(true);
+        }
         tabla.addColumn(caso -> Boolean.TRUE.equals(caso.getSentenciado()) ? "Completo" : "Pendiente").setHeader("Sentencias").setAutoWidth(true);
         tabla.addColumn(this::obtenerEstadoVisible).setHeader("Estado").setAutoWidth(true);
         tabla.addColumn(caso -> caso.getMotivoReapertura() == null || caso.getMotivoReapertura().isBlank() ? "-" : caso.getMotivoReapertura())
@@ -136,6 +156,54 @@ public class CasosJudicialesView extends VerticalLayout implements BeforeEnterOb
         setSizeFull();
         add(titulo, botonVolver, botonNuevo, filtros, tabla, paginadorCasos.getControles());
         expand(tabla);
+    }
+
+    private void abrirAsignacionFiscal(CasoJudicialDTO caso) {
+        try {
+            List<UsuarioDTO> disponibles = casoJudicialClient.listarFiscalesDisponibles();
+            if (disponibles.isEmpty()) {
+                NotificacionUtils.mostrarInformacion("No hay usuarios activos habilitados para fiscalía."); return;
+            }
+            Dialog dialogo = new Dialog(); dialogo.setHeaderTitle("Fiscal de " + caso.getCodigo());
+            Select<UsuarioDTO> fiscal = new Select<>(); fiscal.setLabel("Fiscal");
+            fiscal.setItems(disponibles); fiscal.setRequiredIndicatorVisible(true);
+            fiscal.setItemLabelGenerator(u -> u.getCodigo() + " · " + u.getNombre());
+            for (UsuarioDTO usuario : disponibles) {
+                if (usuario.getCodigo().equals(caso.getFiscalCodigo())) { fiscal.setValue(usuario); break; }
+            }
+            Button guardar = new Button("Guardar asignación", e -> {
+                fiscal.setInvalid(fiscal.getValue() == null);
+                fiscal.setErrorMessage("Seleccione un fiscal.");
+                if (fiscal.isInvalid()) { return; }
+                try {
+                    casoJudicialClient.asignarFiscal(caso.getCodigo(), fiscal.getValue().getCodigo());
+                    dialogo.close(); cargarCasos();
+                    NotificacionUtils.mostrarExito("Asignación fiscal guardada.");
+                } catch (RestClientResponseException ex) { mostrarErrorOperacion(ex); }
+                catch (ResourceAccessException ex) { NotificacionUtils.mostrarAdvertencia("No se puede conectar con el backend."); }
+            });
+            dialogo.add(new VerticalLayout(new com.vaadin.flow.component.html.Paragraph(
+                    "Fiscal actual: " + (caso.getFiscalCodigo() == null ? "Sin fiscal" : caso.getFiscalCodigo())
+                    + ". La reasignación conserva las pruebas y su autor original."), fiscal));
+            dialogo.getFooter().add(guardar, new Button("Cancelar", e -> dialogo.close())); dialogo.open();
+        } catch (RestClientResponseException ex) { mostrarErrorOperacion(ex); }
+        catch (ResourceAccessException ex) { NotificacionUtils.mostrarAdvertencia("No se puede conectar con el backend."); }
+    }
+
+    private void confirmarDesvinculacionFiscal(CasoJudicialDTO caso) {
+        ConfirmDialog confirmacion = new ConfirmDialog();
+        confirmacion.setHeader("Desvincular fiscal de " + caso.getCodigo());
+        confirmacion.setText("El caso quedará sin fiscal. Se conservarán las pruebas y su autoría. ¿Desea continuar?");
+        confirmacion.setCancelable(true); confirmacion.setCancelText("Cancelar");
+        confirmacion.setConfirmText("Desvincular");
+        confirmacion.addConfirmListener(e -> {
+            try {
+                casoJudicialClient.desvincularFiscal(caso.getCodigo()); cargarCasos();
+                NotificacionUtils.mostrarExito("Fiscal desvinculado.");
+            } catch (RestClientResponseException ex) { mostrarErrorOperacion(ex); }
+            catch (ResourceAccessException ex) { NotificacionUtils.mostrarAdvertencia("No se puede conectar con el backend."); }
+        });
+        confirmacion.open();
     }
 
     private void abrirFormulario(CasoJudicialDTO caso) {
@@ -500,7 +568,7 @@ public class CasosJudicialesView extends VerticalLayout implements BeforeEnterOb
 
     private void configurarBusqueda() {
         criterioBusqueda.setLabel("Criterio de búsqueda");
-        criterioBusqueda.setItems("Todas", "Código", "Asalto", "Juez", "Asaltante", "Sentenciado", "Motivo de reapertura");
+        criterioBusqueda.setItems("Todas", "Código", "Asalto", "Juez", "Fiscal", "Asaltante", "Sentenciado", "Motivo de reapertura");
         criterioBusqueda.setValue("Todas");
         valorBusqueda.setPlaceholder("Ingrese una coincidencia");
         valorBusqueda.setClearButtonVisible(true);
@@ -547,6 +615,7 @@ public class CasosJudicialesView extends VerticalLayout implements BeforeEnterOb
         if ("Código".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getCodigo()).contains(texto); }
         if ("Asalto".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getAsaltoCodigo()).contains(texto); }
         if ("Juez".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getJuezCodigo()).contains(texto); }
+        if ("Fiscal".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getFiscalCodigo() == null ? "Sin fiscal" : dato.getFiscalCodigo()).contains(texto); }
         if ("Asaltante".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getAsaltanteCodigos()).contains(texto); }
         if ("Sentenciado".equals(criterio)) { return NormalizadorBusqueda.normalizar(Boolean.TRUE.equals(dato.getSentenciado()) ? "Sí" : "No").contains(texto); }
         if ("Motivo de reapertura".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getMotivoReapertura()).contains(texto); }

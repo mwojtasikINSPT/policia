@@ -1,5 +1,6 @@
 package prog2.policia_backend.services;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -11,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import prog2.policia_backend.DTOs.AsaltanteDTO;
 import prog2.policia_backend.DTOs.BandaDTO;
-import prog2.policia_backend.exceptions.RecursoConDependenciasException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
 import prog2.policia_backend.models.Asaltante;
 import prog2.policia_backend.models.Banda;
@@ -62,7 +62,7 @@ public class BandaService {
         banda.validarPuedeDarseDeBaja();
 
         if (asaltanteRepository.existsByBanda_IdAndActivoTrue(banda.getId())) {
-            throw new RecursoConDependenciasException(
+            throw new ConflictoNegocioException(
                     "BandaConMiembrosException",
                     "No se puede eliminar la banda porque tiene miembros activos");
         }

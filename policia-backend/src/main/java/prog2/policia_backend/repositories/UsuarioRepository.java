@@ -19,8 +19,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     boolean existsByCodigo(String codigo);
 
-    @Query("select distinct u from Usuario u join u.rol.habilitaciones h " +
-            "where u.activo = true and u.rol.activo = true and h = :habilitacion")
+    @Query("select u from Usuario u " +
+            "where u.activo = true and u.rol.activo = true and u.rol.habilitacion = :habilitacion")
     List<Usuario> findDisponiblesPorHabilitacion(@Param("habilitacion") Habilitacion habilitacion);
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)

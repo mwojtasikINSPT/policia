@@ -1,5 +1,6 @@
 package prog2.policia_backend.services;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -15,8 +16,6 @@ import prog2.policia_backend.DTOs.RolDTO;
 import prog2.policia_backend.DTOs.RolPermisoEntidadDTO;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import prog2.policia_backend.exceptions.RecursoNoEncontradoException;
-import prog2.policia_backend.exceptions.RecursoDuplicadoException;
-import prog2.policia_backend.enums.Habilitacion;
 import prog2.policia_backend.models.Rol;
 import prog2.policia_backend.models.RolPermisoEntidad;
 import prog2.policia_backend.repositories.RolRepository;
@@ -33,6 +32,7 @@ public class RolService {
     private final UsuarioRepository usuarioRepository;
     private final List<ReglaRetiroHabilitacion> reglasRetiroHabilitacion;
     private final DesvinculacionDefensaService desvinculacionDefensaService;
+    private final DesvinculacionFiscaliaService desvinculacionFiscaliaService;
 
     public List<RolDTO> listar(Boolean activo) {
         List<Rol> roles = rolRepository.findAll();
@@ -57,12 +57,18 @@ public class RolService {
         return desvinculacionDefensaService.contarDefendidosPorRol(rol.getId());
     }
 
+    @Transactional(readOnly = true)
+    public long contarCasosFiscalia(String codigo) {
+        Rol rol = obtenerRol(codigo);
+        return desvinculacionFiscaliaService.contarCasosPorRol(rol.getId());
+    }
+
     @Transactional
     public RolDTO guardar(RolDTO dto) {
         String nombreNormalizado = NormalizadorTexto.normalizarConstante(dto.getNombre());
 
         if (rolRepository.existsByNombre(nombreNormalizado)) {
-            throw new RecursoDuplicadoException("RolExistenteException", "Ya existe ese Rol");
+            throw new ConflictoNegocioException("RolExistenteException", "Ya existe ese Rol");
         }
 
         Rol rol = convertirAEntidad(dto);
@@ -77,7 +83,7 @@ public class RolService {
     @Transactional
     public RolDTO actualizar(String codigo, RolDTO dto) {
         Rol rol = obtenerRol(codigo, true);
-        gestionarRetiroHabilitaciones(rol, dto);
+        gestionarRetiroHabilitacion(rol, dto);
 
         if (dto.getNombre() != null && !dto.getNombre().isBlank()) {
             String nombreNormalizado = NormalizadorTexto.normalizarConstante(dto.getNombre());
@@ -89,7 +95,7 @@ public class RolService {
                             "No se puede renombrar un rol con usuarios asociados, activos o inactivos.");
                 }
                 if (rolRepository.existsByNombre(nombreNormalizado)) {
-                    throw new RecursoDuplicadoException("RolExistenteException", "Ya existe ese Rol");
+                    throw new ConflictoNegocioException("RolExistenteException", "Ya existe ese Rol");
                 }
                 rol.cambiarNombre(nombreNormalizado);
             }
@@ -107,8 +113,8 @@ public class RolService {
             rol.cambiarPrefijo(NormalizadorTexto.normalizarConstante(dto.getPrefijo()));
         }
 
-        if (dto.getHabilitaciones() != null) {
-            rol.actualizarHabilitaciones(dto.getHabilitaciones());
+        if (dto.isHabilitacionInformada()) {
+            rol.cambiarHabilitacion(dto.getHabilitacion());
         }
 
         return convertirADTO(rolRepository.save(rol));
@@ -146,7 +152,7 @@ public class RolService {
         dto.setNombre(rol.getNombre());
         dto.setDescripcion(rol.getDescripcion());
         dto.setPrefijo(rol.getPrefijo());
-        dto.setHabilitaciones(rol.getHabilitaciones());
+        dto.setHabilitacion(rol.getHabilitacion());
 
         Set<RolPermisoEntidadDTO> permisos = new HashSet<>();
 
@@ -171,15 +177,11 @@ public class RolService {
         String nombre = NormalizadorTexto.normalizarConstante(dto.getNombre());
         String prefijo = NormalizadorTexto.normalizarConstante(dto.getPrefijo());
         String descripcion = NormalizadorTexto.normalizarParaGuardar(dto.getDescripcion());
-        Set<Habilitacion> habilitaciones = dto.getHabilitaciones();
-        if (habilitaciones == null) {
-            habilitaciones = new HashSet<>();
-        }
         Rol rol = new Rol(
                 nombre,
                 prefijo,
                 descripcion,
-                habilitaciones);
+                dto.getHabilitacion());
 
         asignarPermisos(rol, dto.getPermisosPorEntidad());
 
@@ -208,17 +210,14 @@ public class RolService {
         return resultado.get();
     }
 
-    private void gestionarRetiroHabilitaciones(Rol rol, RolDTO dto) {
-        if (dto.getHabilitaciones() == null) {
+    private void gestionarRetiroHabilitacion(Rol rol, RolDTO dto) {
+        if (!dto.isHabilitacionInformada() || rol.getHabilitacion() == dto.getHabilitacion()) {
             return;
         }
 
         for (ReglaRetiroHabilitacion regla : reglasRetiroHabilitacion) {
-            Habilitacion habilitacion = regla.getHabilitacion();
-
-            if (rol.tieneHabilitacion(habilitacion)
-                    && !dto.getHabilitaciones().contains(habilitacion)) {
-                regla.prepararRetiro(rol);
+            if (rol.tieneHabilitacion(regla.getHabilitacion())) {
+                regla.prepararRetiro(rol, Boolean.TRUE.equals(dto.getConfirmarDesvinculacionFiscalia()));
             }
         }
     }

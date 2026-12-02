@@ -1,9 +1,9 @@
 package prog2.policia_backend.services.rules;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import prog2.policia_backend.exceptions.VigilanteConContratoFuturoException;
 import prog2.policia_backend.models.Usuario;
 import prog2.policia_backend.repositories.ContratoVigilanciaRepository;
 
@@ -13,10 +13,10 @@ public class ReglaBajaVigilante implements ReglaBajaUsuario {
     private final ContratoVigilanciaRepository contratoVigilanciaRepository;
 
     @Override
-    public int prepararBaja(Usuario usuario) {
+    public ResultadoReglaBajaUsuario prepararBaja(Usuario usuario, boolean desvinculacionConfirmada) {
         if (contratoVigilanciaRepository.existsByVigilante_IdAndFechaGreaterThanEqualAndActivoTrue(usuario.getId(), LocalDate.now())) {
-            throw new VigilanteConContratoFuturoException();
+            throw new ConflictoNegocioException("VigilanteConContratoFuturoException", "No se puede dar de baja al vigilante porque tiene contratos futuros activos");
         }
-        return 0;
+        return ResultadoReglaBajaUsuario.sinCambios();
     }
 }

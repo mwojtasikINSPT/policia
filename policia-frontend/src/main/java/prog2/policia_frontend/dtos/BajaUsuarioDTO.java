@@ -7,6 +7,10 @@ package prog2.policia_frontend.dtos;
 public class BajaUsuarioDTO {
 
     private String motivoBaja;
+    private boolean confirmarDesvinculacionFiscalia;
+
+    public boolean isConfirmarDesvinculacionFiscalia() { return confirmarDesvinculacionFiscalia; }
+    public void setConfirmarDesvinculacionFiscalia(boolean confirmar) { this.confirmarDesvinculacionFiscalia = confirmar; }
 
     /*
      * Constructor vacío necesario

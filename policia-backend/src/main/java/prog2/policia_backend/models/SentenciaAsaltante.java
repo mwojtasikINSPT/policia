@@ -1,11 +1,11 @@
 package prog2.policia_backend.models;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.AccessLevel;
 import prog2.policia_backend.enums.EstadoParticipacionJudicial;
-import prog2.policia_backend.exceptions.CasoSentenciadoException;
 import prog2.policia_backend.exceptions.DatosCondenaInvalidosException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 
@@ -51,7 +51,7 @@ public class SentenciaAsaltante extends EntidadAuditable {
         validarDatosCondena(condenado, tiempoCarcel);
 
         if (sentenciado) {
-            throw new CasoSentenciadoException();
+            throw new ConflictoNegocioException("CasoSentenciadoException", "El caso judicial ya se encuentra sentenciado y fue cerrado. Modifique estado para cambiar sentencia");
         }
 
         if (estado == EstadoParticipacionJudicial.EXTINGUIDO_POR_FALLECIMIENTO) {

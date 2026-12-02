@@ -18,7 +18,7 @@ public class ReglaRetiroDefensa implements ReglaRetiroHabilitacion {
     }
 
     @Override
-    public void prepararRetiro(Rol rol) {
+    public void prepararRetiro(Rol rol, boolean desvinculacionConfirmada) {
         desvinculacionDefensaService.desvincularPorRol(rol.getId());
     }
 }

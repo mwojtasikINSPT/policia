@@ -1,5 +1,6 @@
 package prog2.policia_backend.models;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -16,11 +17,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 import prog2.policia_backend.enums.MotivoBajaPersona;
-import prog2.policia_backend.exceptions.FechaInvalidaException;
-import prog2.policia_backend.exceptions.MotivoBajaInvalidoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.RecursoNoReactivableException;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 
 @Entity
 @Getter
@@ -47,10 +44,10 @@ public class Juez extends EntidadAuditable {
 
     public void darDeBaja(MotivoBajaPersona motivo) {
         if (motivo == null) {
-            throw new MotivoBajaInvalidoException();
+            throw new ConflictoNegocioException("MotivoBajaObligatorioException", "El motivo de baja es obligatorio");
         }
         if (!activo) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "PersonaYaInactivaException",
                     "La persona ya está dada de baja");
         }
@@ -61,12 +58,12 @@ public class Juez extends EntidadAuditable {
 
     public void reactivar() {
         if (motivoBaja == MotivoBajaPersona.FALLECIMIENTO) {
-            throw new RecursoNoReactivableException(
+            throw new ConflictoNegocioException(
                     "PersonaNoReactivableException",
                     "La persona no puede ser reactivada porque su baja es definitiva");
         }
         if (activo) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "PersonaYaActivaException",
                     "La persona ya está activa");
         }
@@ -87,7 +84,7 @@ public class Juez extends EntidadAuditable {
             throw new OperacionNoPermitidaException("La fecha de inicio del juez es obligatoria.");
         }
         if (fecha.isAfter(LocalDate.now())) {
-            throw new FechaInvalidaException(
+            throw new ConflictoNegocioException(
                     "FechaFuturaException",
                     "La fecha a guardar no puede ser futura.");
         }

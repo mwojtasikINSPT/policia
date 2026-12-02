@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 
 import prog2.policia_backend.schedulers.ContratoScheduler;
 
+//Automatiza carga inicial datos de la base de datos, si no hay datos en la tabla rol, se ejecuta el script data.sql para cargar los datos iniciales. Además, marca los contratos vencidos como inactivos al iniciar la aplicación.
 @Component
 @ConditionalOnProperty(name = "app.datos.inicializar", havingValue = "true")
 @RequiredArgsConstructor

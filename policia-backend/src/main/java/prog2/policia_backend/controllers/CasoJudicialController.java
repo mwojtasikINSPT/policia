@@ -1,5 +1,8 @@
 package prog2.policia_backend.controllers;
 
+import jakarta.validation.Valid;
+import prog2.policia_backend.DTOs.AsignacionFiscalDTO;
+import prog2.policia_backend.DTOs.ResultadoAsignacionFiscalDTO;
 import java.util.List;
 
 import jakarta.validation.groups.Default;
@@ -87,5 +90,16 @@ public class CasoJudicialController {
     public ResponseEntity<Void> modificarSentencia(@PathVariable String codigo, @PathVariable String asaltanteCodigo, @Validated({OnCreate.class, Default.class}) @RequestBody SentenciaAsaltanteDTO dto) {
         casoJudicialService.modificarSentencia(codigo, asaltanteCodigo, dto.getCondenado(), dto.getTiempoCarcel());
         return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/{codigo}/fiscal")
+    public ResultadoAsignacionFiscalDTO asignarFiscal(@PathVariable String codigo,
+            @Valid @RequestBody AsignacionFiscalDTO dto) {
+        return casoJudicialService.asignarFiscal(codigo, dto.getFiscalCodigo());
+    }
+
+    @DeleteMapping("/{codigo}/fiscal")
+    public ResultadoAsignacionFiscalDTO desvincularFiscal(@PathVariable String codigo) {
+        return casoJudicialService.desvincularFiscal(codigo);
     }
 }

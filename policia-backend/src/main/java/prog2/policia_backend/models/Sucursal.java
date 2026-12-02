@@ -1,5 +1,6 @@
 package prog2.policia_backend.models;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -13,10 +14,7 @@ import lombok.Getter;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import prog2.policia_backend.enums.MotivoCierreSucursal;
-import prog2.policia_backend.exceptions.MotivoBajaInvalidoException;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.RecursoNoReactivableException;
 
 //Cada Suc pertenece a una EBa
 @Entity
@@ -75,19 +73,19 @@ public class Sucursal extends EntidadAuditable {
             throw new OperacionNoPermitidaException("La sucursal debe pertenecer a una entidad bancaria");
         }
         if (!entidadBancaria.isActivo()) {
-            throw new EstadoEntidadInvalidoException();
+            throw new ConflictoNegocioException("EntidadInactivaException", "La entidad se encuentra inactiva.");
         }
         this.entidadBancaria = entidadBancaria;
     }
 
     public void validarPuedeCerrarse(MotivoCierreSucursal motivo) {
         if (!activo) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "SucursalYaCerradaException",
                     "La sucursal ya está cerrada.");
         }
         if (motivo == null) {
-            throw new MotivoBajaInvalidoException(
+            throw new ConflictoNegocioException(
                     "MotivoCierreSucursalObligatorioException",
                     "El motivo de cierre es obligatorio");
         }
@@ -101,12 +99,12 @@ public class Sucursal extends EntidadAuditable {
 
     public void reactivar() {
         if (activo) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "SucursalYaActivaException",
                     "La sucursal ya está activa");
         }
         if (motivoCierre == MotivoCierreSucursal.CIERRE_DEFINITIVO) {
-            throw new RecursoNoReactivableException(
+            throw new ConflictoNegocioException(
                     "SucursalNoReactivableException",
                     "La sucursal tiene cierre definitivo y no puede reabrirse");
         }

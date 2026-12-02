@@ -20,9 +20,11 @@ import com.vaadin.flow.router.Route;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientResponseException;
 import prog2.policia_frontend.clients.DefensaClient;
+import prog2.policia_frontend.clients.CasoJudicialClient;
 import prog2.policia_frontend.clients.PruebaDefensaClient;
 import prog2.policia_frontend.components.PaginadorGrid;
 import prog2.policia_frontend.components.PruebasDefensaDialog;
+import prog2.policia_frontend.components.PruebasCulpabilidadDialog;
 import prog2.policia_frontend.dtos.CasoDefensaDTO;
 import prog2.policia_frontend.dtos.DefendidoDTO;
 import prog2.policia_frontend.layouts.MainLayout;
@@ -41,12 +43,15 @@ public class MisDefendidosView extends VerticalLayout implements BeforeEnterObse
 
     private final DefensaClient client;
     private final PruebaDefensaClient pruebas;
+    private final CasoJudicialClient casoJudicialClient;
     private final PermisosInterfaz permisos;
     private final Grid<DefendidoDTO> tabla = new Grid<>(DefendidoDTO.class, false);
     private final PaginadorGrid<DefendidoDTO> paginador = new PaginadorGrid<>(tabla, 10);
 
-    public MisDefendidosView(DefensaClient client, PruebaDefensaClient pruebas, PermisosInterfaz permisos) {
+    public MisDefendidosView(DefensaClient client, PruebaDefensaClient pruebas, PermisosInterfaz permisos,
+            CasoJudicialClient casoJudicialClient) {
         this.client = client; this.pruebas = pruebas; this.permisos = permisos;
+        this.casoJudicialClient = casoJudicialClient;
         tabla.addColumn(new ValueProvider<DefendidoDTO, String>() {
             @Override public String apply(DefendidoDTO d) { return d.getCodigo(); }
         }).setHeader("Código");
@@ -113,6 +118,14 @@ public class MisDefendidosView extends VerticalLayout implements BeforeEnterObse
                     boton.setVisible(permisos.puedeConsultarPruebas()); return boton;
                 }
             }).setHeader("Pruebas");
+            if (permisos.puedeConsultarPruebasCulpabilidad()) {
+                casos.addComponentColumn(c -> new Button("Pruebas de culpabilidad", e -> {
+                    try {
+                        CasoDefensaDTO actual = client.consultarCaso(codigo, c.getCodigo());
+                        new PruebasCulpabilidadDialog(casoJudicialClient, permisos, actual.getCodigo(), false).open();
+                    } catch (RestClientResponseException | ResourceAccessException ex) { mostrarError(ex); }
+                })).setHeader("Culpabilidad");
+            }
             casos.setItems(client.listarCasos(codigo)); casos.setHeight("330px"); casos.setWidthFull();
             Button cerrar = new Button("Cerrar", new ComponentEventListener<ClickEvent<Button>>() {
                 @Override public void onComponentEvent(ClickEvent<Button> evento) { dialogo.close(); }

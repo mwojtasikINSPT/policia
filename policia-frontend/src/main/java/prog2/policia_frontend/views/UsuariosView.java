@@ -11,6 +11,7 @@ import org.springframework.web.client.RestClientResponseException;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
@@ -338,28 +339,34 @@ public class UsuariosView extends VerticalLayout implements BeforeEnterObserver 
                 return;
             }
 
-            try {
-                ResultadoBajaUsuarioDTO resultado = usuarioClient.darDeBaja(usuario.getCodigo(), campoMotivo.getValue());
-                dialogo.close();
-                cargarUsuarios();
-                NotificacionUtils.mostrarExito(resultado == null ? "Usuario dado de baja." : resultado.getMensaje());
-
-            } catch (RestClientResponseException excepcion) {
-                if (ErrorBackendUtils.tieneCodigo(excepcion, "VigilanteConContratoFuturoException")) {
-                    dialogo.close();
-                    mostrarContratosPendientes(usuario);
-                } else {
-                    mostrarErrorOperacion(excepcion);
-                }
-            } catch (ResourceAccessException excepcion) {
-                NotificacionUtils.mostrarInformacion("No se puede conectar con el backend.");
-            } catch (IllegalArgumentException excepcion) {
-                NotificacionUtils.mostrarInformacion(excepcion.getMessage());
-            }
+            darDeBajaUsuario(usuario, campoMotivo.getValue(), dialogo, false);
         });
 
         dialogo.add(campoMotivo, new HorizontalLayout(botonConfirmar, botonCancelar));
         dialogo.open();
+    }
+
+    private void darDeBajaUsuario(UsuarioDTO usuario, String motivo, Dialog dialogo, boolean confirmarFiscalia) {
+        try {
+            ResultadoBajaUsuarioDTO resultado = usuarioClient.darDeBaja(usuario.getCodigo(), motivo, confirmarFiscalia);
+            dialogo.close(); cargarUsuarios();
+            NotificacionUtils.mostrarExito(resultado == null ? "Usuario dado de baja." : resultado.getMensaje());
+        } catch (RestClientResponseException ex) {
+            if (!confirmarFiscalia && ErrorBackendUtils.tieneCodigo(ex, "CONFIRMACION_FISCALIA_REQUERIDA")) {
+                ConfirmDialog confirmacion = new ConfirmDialog();
+                confirmacion.setHeader("Dar de baja y desvincular casos");
+                confirmacion.setText("Los casos asignados quedarán sin fiscal. Las pruebas y su autoría se conservarán. "
+                        + "Reactivar al usuario no recuperará las asignaciones. ¿Desea continuar?");
+                confirmacion.setCancelable(true); confirmacion.setCancelText("Cancelar");
+                confirmacion.setConfirmText("Confirmar baja y desvinculación");
+                confirmacion.addConfirmListener(e -> darDeBajaUsuario(usuario, motivo, dialogo, true));
+                confirmacion.open();
+            } else if (ErrorBackendUtils.tieneCodigo(ex, "VigilanteConContratoFuturoException")) {
+                dialogo.close(); mostrarContratosPendientes(usuario);
+            } else { mostrarErrorOperacion(ex); }
+        } catch (ResourceAccessException ex) {
+            NotificacionUtils.mostrarInformacion("No se puede conectar con el backend.");
+        } catch (IllegalArgumentException ex) { NotificacionUtils.mostrarInformacion(ex.getMessage()); }
     }
 
     // Orienta la reasignación sin ejecutar automáticamente la baja.

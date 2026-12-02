@@ -3,6 +3,7 @@ package prog2.policia_frontend.views;
 import com.vaadin.flow.component.ClickEvent;
 import com.vaadin.flow.component.ComponentEventListener;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
@@ -27,7 +28,6 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientResponseException;
 
 import com.vaadin.flow.component.checkbox.Checkbox;
-import com.vaadin.flow.component.checkbox.CheckboxGroup;
 
 import prog2.policia_frontend.clients.RolClient;
 import prog2.policia_frontend.dtos.RolDTO;
@@ -43,6 +43,8 @@ import prog2.policia_frontend.utils.NotificacionUtils;
 @Route(value = "roles", layout = MainLayout.class)
 @PageTitle("Roles | Sistema Policial")
 public class RolesView extends VerticalLayout implements BeforeEnterObserver {
+
+    private static final String OPCION_NINGUNA = "Ninguna";
 
     private final RolClient rolClient;
     private final PermisosInterfaz permisosInterfaz;
@@ -75,8 +77,8 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
         tablaRoles.addColumn(RolDTO::getCodigo).setHeader("Código").setAutoWidth(true);
         tablaRoles.addColumn(RolDTO::getNombre).setHeader("Nombre").setAutoWidth(true);
         tablaRoles.addColumn(RolDTO::getPrefijo).setHeader("Prefijo").setAutoWidth(true);
-        tablaRoles.addColumn(rol -> mostrarHabilitaciones(rol.getHabilitaciones()))
-                .setHeader("Habilitaciones profesionales").setAutoWidth(true);
+        tablaRoles.addColumn(rol -> mostrarHabilitacion(rol.getHabilitacion()))
+                .setHeader("Habilitación profesional").setAutoWidth(true);
         tablaRoles.addComponentColumn(rol -> new Button("Ver permisos", evento -> mostrarPermisos(rol)))
                 .setHeader("Permisos").setAutoWidth(true);
         tablaRoles.addColumn(rol -> rol.getDescripcion() != null ? rol.getDescripcion() : "-").setHeader("Descripción")
@@ -145,11 +147,16 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
         TextField campoPrefijo = new TextField("Prefijo");
         TextArea campoDescripcion = new TextArea("Descripción");
         Checkbox cambiarContrasena = new Checkbox("Puede cambiar su contraseña");
-        CheckboxGroup<String> habilitaciones = new CheckboxGroup<>();
-        habilitaciones.setLabel("Habilitaciones profesionales");
-        habilitaciones.setItems(habilitacionesDisponibles);
-        habilitaciones.setItemLabelGenerator(this::nombreHabilitacion);
-        habilitaciones.setValue(new HashSet<>());
+        List<String> opcionesHabilitacion = new java.util.ArrayList<>(habilitacionesDisponibles);
+        opcionesHabilitacion.add(0, OPCION_NINGUNA);
+        ComboBox<String> habilitacion = new ComboBox<>("Habilitación profesional");
+        habilitacion.setItems(opcionesHabilitacion);
+        habilitacion.setItemLabelGenerator(this::nombreHabilitacion);
+        habilitacion.setValue(OPCION_NINGUNA);
+        habilitacion.setClearButtonVisible(true);
+        habilitacion.setPlaceholder("Ninguna");
+        habilitacion.setHelperText("Podés elegir una habilitación o dejarla vacía.");
+        habilitacion.setWidthFull();
 
         Select<String> tipoPermiso = new Select<>();
         tipoPermiso.setLabel("1. Elegí un permiso");
@@ -203,8 +210,8 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
             campoNombre.setValue(valorSeguro(rol.getNombre()));
             campoPrefijo.setValue(valorSeguro(rol.getPrefijo()));
             campoDescripcion.setValue(valorSeguro(rol.getDescripcion()));
-            if (rol.getHabilitaciones() != null) {
-                habilitaciones.setValue(new HashSet<>(rol.getHabilitaciones()));
+            if (rol.getHabilitacion() != null) {
+                habilitacion.setValue(rol.getHabilitacion());
             }
             if (rol.getPermisosPorEntidad() != null) {
                 incluirEntidadesExistentes(escritura, PermisosApp.ESCRITURA, rol.getPermisosPorEntidad());
@@ -311,13 +318,11 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
                 datos.setNombre(nombre);
                 datos.setPrefijo(prefijo);
                 datos.setDescripcion(campoDescripcion.getValue().trim());
-                datos.setHabilitaciones(new HashSet<>(habilitaciones.getValue()));
+                String seleccionHabilitacion = habilitacion.getValue();
+                datos.setHabilitacion(OPCION_NINGUNA.equals(seleccionHabilitacion) ? null : seleccionHabilitacion);
                 datos.setPermisosPorEntidad(convertirPermisos(permisos));
-                if (rol != null
-                        && rol.getHabilitaciones() != null
-                        && rol.getHabilitaciones().contains("DEFENSA")
-                        && !datos.getHabilitaciones().contains("DEFENSA")) {
-                    confirmarRetiroDefensa(rol, datos, dialogo);
+                if (seRetiraHabilitacion(rol, datos, "DEFENSA") || seRetiraHabilitacion(rol, datos, "FISCALIA")) {
+                    confirmarRetiroHabilitacion(rol, datos, dialogo);
                     return;
                 }
                 guardarRol(rol, datos, dialogo);
@@ -336,7 +341,7 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
                         campoDescripcion,
                         new Span(
                                 "Las habilitaciones profesionales permiten recibir asignaciones; no conceden permisos de acceso."),
-                        habilitaciones,
+                        habilitacion,
                         cambiarContrasena,
                         tipoPermiso,
                         opcionesEscritura,
@@ -346,18 +351,28 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
         dialogo.open();
     }
 
-    private void confirmarRetiroDefensa(RolDTO rol, RolDTO datos, Dialog dialogo) {
-        long cantidad = rolClient.contarDefendidos(rol.getCodigo());
+    private boolean seRetiraHabilitacion(RolDTO rol, RolDTO datos, String habilitacion) {
+        return rol != null && habilitacion.equals(rol.getHabilitacion())
+                && !habilitacion.equals(datos.getHabilitacion());
+    }
+
+    private void confirmarRetiroHabilitacion(RolDTO rol, RolDTO datos, Dialog dialogo) {
+        boolean retiraDefensa = seRetiraHabilitacion(rol, datos, "DEFENSA");
+        boolean retiraFiscalia = seRetiraHabilitacion(rol, datos, "FISCALIA");
+        long defendidos = retiraDefensa ? rolClient.contarDefendidos(rol.getCodigo()) : 0;
+        long casos = retiraFiscalia ? rolClient.contarCasosFiscalia(rol.getCodigo()) : 0;
 
         Dialog aviso = new Dialog();
-        aviso.setHeaderTitle("Retirar habilitación de defensa");
-        Span mensaje = new Span("Asaltantes que quedarán sin abogado defensor: "
-                + cantidad + ". ¿Desea continuar?");
+        aviso.setHeaderTitle("Retirar habilitación profesional");
+        Span mensaje = new Span((retiraDefensa ? "Asaltantes que quedarán sin defensor: " + defendidos + ". " : "")
+                + (retiraFiscalia ? "Casos que quedarán sin fiscal: " + casos + ". " : "")
+                + "Las pruebas y su autoría se conservarán. Restablecer la habilitación no recuperará las asignaciones. ¿Desea continuar?");
 
         Button confirmar = new Button("Confirmar",
                 new ComponentEventListener<ClickEvent<Button>>() {
                     @Override
                     public void onComponentEvent(ClickEvent<Button> evento) {
+                        datos.setConfirmarDesvinculacionFiscalia(retiraFiscalia);
                         aviso.close();
                         guardarRol(rol, datos, dialogo);
                     }
@@ -409,16 +424,8 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
                 + habilitacion.substring(1).toLowerCase();
     }
 
-    private String mostrarHabilitaciones(Set<String> habilitaciones) {
-        if (habilitaciones == null || habilitaciones.isEmpty()) {
-            return "Ninguna";
-        }
-        java.util.List<String> nombres = new java.util.ArrayList<>();
-        for (String habilitacion : habilitaciones) {
-            nombres.add(nombreHabilitacion(habilitacion));
-        }
-        nombres.sort(String::compareTo);
-        return String.join(", ", nombres);
+    private String mostrarHabilitacion(String habilitacion) {
+        return habilitacion == null ? "Ninguna" : nombreHabilitacion(habilitacion);
     }
 
     private List<String> entidadesPara(String permiso) {
@@ -476,7 +483,7 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
             for (String permiso : PermisosApp.todos()) {
                 if (PermisosApp.LECTURA_DATOS_PROPIOS.equals(permiso)
                         && !List.of("USUARIO", "CONTRATO_VIGILANCIA", "ASALTANTE", "CASO_JUDICIAL",
-                                "SENTENCIA_ASALTANTE", "PRUEBA_DEFENSA").contains(entidad)) {
+                                "SENTENCIA_ASALTANTE", "PRUEBA_DEFENSA", "PRUEBA_CULPABILIDAD").contains(entidad)) {
                     continue;
                 }
                 opciones.add(permiso + " · " + entidad);

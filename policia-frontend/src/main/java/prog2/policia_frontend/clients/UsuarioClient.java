@@ -42,6 +42,10 @@ public class UsuarioClient {
 
     // Realiza la baja lógica del usuario, conservándolo como inactivo.
     public ResultadoBajaUsuarioDTO darDeBaja(String codigo, String motivoBaja) {
+        return darDeBaja(codigo, motivoBaja, false);
+    }
+
+    public ResultadoBajaUsuarioDTO darDeBaja(String codigo, String motivoBaja, boolean confirmarFiscalia) {
         validarCodigo(codigo);
 
         if (motivoBaja == null || motivoBaja.isBlank()) {
@@ -49,6 +53,7 @@ public class UsuarioClient {
         }
 
         BajaUsuarioDTO datosBaja = new BajaUsuarioDTO(motivoBaja);
+        datosBaja.setConfirmarDesvinculacionFiscalia(confirmarFiscalia);
 
         return restClient.patch()
                 .uri("/usuarios/{codigo}/baja", codigo.trim().toUpperCase())

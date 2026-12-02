@@ -43,6 +43,7 @@ public class SecurityConfig {
     }
 
     // Conecta UserDetailsService con PasswordEncoder.
+    //verifica que el usuario sea quien dice ser
     @Bean
     public AuthenticationProvider authenticationProvider(UserDetailsService userDetailsService,
             PasswordEncoder passwordEncoder) {
@@ -54,7 +55,7 @@ public class SecurityConfig {
         return provider;
     }
 
-    // Define cómo se protege la API
+    // Define cómo se protege la API - controla las peticiones HTTP antes de que lleguen a los Controllers
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, AutorizadorPermisos autorizadorPermisos,
             ManejadorAccesoDenegado manejadorAccesoDenegado) throws Exception {
@@ -72,18 +73,21 @@ public class SecurityConfig {
                         config.disable();
                     }
                 })
+                //orígenes, métodos y cabeceras permitidos
                 .cors(new Customizer<CorsConfigurer<HttpSecurity>>() {
                     @Override
                     public void customize(CorsConfigurer<HttpSecurity> config) {
                         config.configurationSource(corsConfigurationSource());
                     }
                 })
+                //no conserva sesiones de autenticación
                 .sessionManagement(new Customizer<SessionManagementConfigurer<HttpSecurity>>() {
                     @Override
                     public void customize(SessionManagementConfigurer<HttpSecurity> config) {
                         config.sessionCreationPolicy(SessionCreationPolicy.STATELESS);
                     }
                 })
+                //peticiones HTTP y permisos de acceso a rutas
                 .authorizeHttpRequests(new Customizer<AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry>() {
                     @Override
                     public void customize(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry rutas) {
@@ -93,8 +97,9 @@ public class SecurityConfig {
                                 .anyRequest().denyAll();
                     }
                 })
+                //habilita autenticación básica HTTP
                 .httpBasic(Customizer.withDefaults());
-
+        //construye y devuelve cadena de filtros        
         return http.build();
     }
 

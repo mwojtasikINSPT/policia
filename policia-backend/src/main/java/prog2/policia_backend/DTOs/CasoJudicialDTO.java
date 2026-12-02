@@ -37,6 +37,9 @@ public class CasoJudicialDTO {
     private String juezCodigo;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private String fiscalCodigo;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<String> asaltanteCodigos = new ArrayList<>();
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

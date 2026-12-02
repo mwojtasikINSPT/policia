@@ -1,5 +1,6 @@
 package prog2.policia_backend.models;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import java.time.LocalDate;
 import java.time.Period;
 
@@ -16,11 +17,8 @@ import lombok.Getter;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import prog2.policia_backend.enums.MotivoBajaPersona;
-import prog2.policia_backend.exceptions.MotivoBajaInvalidoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
-import prog2.policia_backend.exceptions.RecursoNoReactivableException;
-import prog2.policia_backend.utils.ValidadorEdad;
+import prog2.policia_backend.exceptions.EdadInvalidaException;
 
 @Entity
 @Getter
@@ -73,7 +71,7 @@ public class Usuario extends EntidadAuditable {
     }
 
     public void cambiarFechaNacimiento(LocalDate fechaNacimiento) {
-        ValidadorEdad.validar(fechaNacimiento, 18, 70);
+        validarFechaNacimiento(fechaNacimiento);
         this.fechaNacimiento = fechaNacimiento;
     }
 
@@ -96,7 +94,7 @@ public class Usuario extends EntidadAuditable {
 
     public void validarActivo() {
         if (!activo) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "PersonaInactivaException",
                     "No se puede modificar, la persona está dada de baja");
         }
@@ -104,12 +102,12 @@ public class Usuario extends EntidadAuditable {
 
     public void validarPuedeDarseDeBaja(MotivoBajaPersona motivo) {
         if (!activo) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "PersonaYaInactivaException",
                     "La persona ya está dada de baja");
         }
         if (motivo == null) {
-            throw new MotivoBajaInvalidoException();
+            throw new ConflictoNegocioException("MotivoBajaObligatorioException", "El motivo de baja es obligatorio");
         }
     }
 
@@ -121,12 +119,12 @@ public class Usuario extends EntidadAuditable {
 
     public void reactivar() {
         if (activo) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "PersonaYaActivaException",
                     "La persona ya está activa");
         }
         if (motivoBaja == MotivoBajaPersona.FALLECIMIENTO) {
-            throw new RecursoNoReactivableException(
+            throw new ConflictoNegocioException(
                     "PersonaNoReactivableException",
                     "La persona no puede ser reactivada porque su baja es definitiva");
         }
@@ -140,5 +138,15 @@ public class Usuario extends EntidadAuditable {
         }
 
         return Period.between(fechaNacimiento, LocalDate.now()).getYears();
+    }
+
+    private void validarFechaNacimiento(LocalDate fechaNacimiento) {
+        if (fechaNacimiento == null || fechaNacimiento.isAfter(LocalDate.now())) {
+            throw new EdadInvalidaException();
+        }
+        int edad = Period.between(fechaNacimiento, LocalDate.now()).getYears();
+        if (edad < 18 || edad > 70) {
+            throw new EdadInvalidaException();
+        }
     }
 }

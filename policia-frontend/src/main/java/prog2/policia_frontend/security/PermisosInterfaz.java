@@ -18,6 +18,7 @@ import prog2.policia_frontend.views.RolesView;
 import prog2.policia_frontend.views.SucursalesView;
 import prog2.policia_frontend.views.UsuariosView;
 import prog2.policia_frontend.views.MisDefendidosView;
+import prog2.policia_frontend.views.MisCasosFiscaliaView;
 
 // Centraliza las consultas de permisos y el acceso a las vistas.
 @Component
@@ -54,6 +55,7 @@ public class PermisosInterfaz {
             return true;
         }
         if (vista.equals(MisDefendidosView.class)) { return puedeConsultarDefensa(); }
+        if (vista.equals(MisCasosFiscaliaView.class)) { return puedeConsultarFiscalia(); }
         if (vista.equals(UsuariosView.class)) {
             return puedeLeerGeneralOPropios("USUARIO");
         }
@@ -184,6 +186,12 @@ public class PermisosInterfaz {
                 && puedeLeerPropios("SENTENCIA_ASALTANTE");
     }
 
+    // La habilitación orienta el menú; no concede permisos ni cambia el alcance de las consultas.
+    public boolean puedeMostrarMisDefendidos() {
+        return puedeConsultarDefensa()
+                && "DEFENSA".equals(sesionUsuario.getUsuario().getHabilitacion());
+    }
+
     public boolean puedeConsultarPruebas() {
         if (puedeLeerPropios("ASALTANTE") || puedeLeerPropios("PRUEBA_DEFENSA")) {
             return puedeConsultarDefensa() && puedeLeerPropios("PRUEBA_DEFENSA");
@@ -193,5 +201,21 @@ public class PermisosInterfaz {
 
     public boolean puedePresentarPruebas() {
         return puedeConsultarDefensa() && puedeEscribir("PRUEBA_DEFENSA");
+    }
+
+    public boolean puedeConsultarFiscalia() {
+        return puedeLeerPropios("CASO_JUDICIAL")
+                && "FISCALIA".equals(sesionUsuario.getUsuario().getHabilitacion());
+    }
+
+    public boolean puedeConsultarPruebasCulpabilidad() {
+        if (puedeLeerPropios("ASALTANTE") || puedeLeerPropios("PRUEBA_CULPABILIDAD")) {
+            return puedeConsultarDefensa() && puedeLeerPropios("PRUEBA_CULPABILIDAD");
+        }
+        return puedeLeer("PRUEBA_CULPABILIDAD");
+    }
+
+    public boolean puedePresentarPruebasCulpabilidad() {
+        return puedeEscribir("PRUEBA_CULPABILIDAD");
     }
 }

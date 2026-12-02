@@ -23,6 +23,7 @@ public class AutorizadorPermisos implements AuthorizationManager<RequestAuthoriz
     private final Map<String, Entidad> rutas = new HashMap<>();
     private final Map<String, Entidad> rutasRelacionadas = new HashMap<>();
 
+    //Asocio rutas con entidades
     public AutorizadorPermisos() {
         rutas.put("asaltantes", Entidad.ASALTANTE);
         rutas.put("asaltos", Entidad.ASALTO);
@@ -47,6 +48,7 @@ public class AutorizadorPermisos implements AuthorizationManager<RequestAuthoriz
         rutasRelacionadas.put("casos-judiciales/sentencias", Entidad.SENTENCIA_ASALTANTE);
     }
 
+    //evaluo si el usuario tiene permiso para acceder a la ruta y método HTTP solicitado
     @Override
     public AuthorizationResult authorize(Supplier<? extends Authentication> authentication, RequestAuthorizationContext context) {
         Authentication usuario = authentication.get();
@@ -55,6 +57,26 @@ public class AutorizadorPermisos implements AuthorizationManager<RequestAuthoriz
         }
         String ruta = context.getRequest().getServletPath();
         String metodo = context.getRequest().getMethod();
+        if (ruta.equals("/api/pruebas-culpabilidad") || ruta.startsWith("/api/pruebas-culpabilidad/")) {
+            if (metodo.equals(HttpMethod.GET.name())) {
+                return new AuthorizationDecision(puedeLeer(usuario, Entidad.PRUEBA_CULPABILIDAD));
+            }
+            return new AuthorizationDecision(metodo.equals(HttpMethod.POST.name())
+                    && ruta.matches("/api/pruebas-culpabilidad/?")
+                    && puedeEscribir(usuario, Entidad.PRUEBA_CULPABILIDAD));
+        }
+        if (ruta.equals("/api/fiscalia") || ruta.startsWith("/api/fiscalia/")) {
+            return new AuthorizationDecision(metodo.equals(HttpMethod.GET.name())
+                    && puedeLeerPropios(usuario, Entidad.CASO_JUDICIAL));
+        }
+        if (ruta.matches("/api/casos-judiciales/[^/]+/fiscal/?")) {
+            boolean metodoValido = metodo.equals(HttpMethod.PUT.name()) || metodo.equals(HttpMethod.DELETE.name());
+            return new AuthorizationDecision(metodoValido && puedeEscribir(usuario, Entidad.CASO_JUDICIAL));
+        }
+        if (ruta.matches("/api/usuarios/fiscales-disponibles/?")) {
+            return new AuthorizationDecision(metodo.equals(HttpMethod.GET.name())
+                    && puedeEscribir(usuario, Entidad.CASO_JUDICIAL));
+        }
         if (ruta.equals("/api/pruebas-defensa") || ruta.startsWith("/api/pruebas-defensa/")) {
             if (metodo.equals(HttpMethod.GET.name())) {
                 return new AuthorizationDecision(puedeLeer(usuario, Entidad.PRUEBA_DEFENSA));
@@ -101,6 +123,7 @@ public class AutorizadorPermisos implements AuthorizationManager<RequestAuthoriz
         return new AuthorizationDecision(false);
     }
 
+    // Obtiene la entidad asociada a la ruta solicitada.
     private Entidad obtenerEntidad(String ruta) {
         if (!ruta.startsWith("/api/")) {
             return null;
@@ -124,6 +147,7 @@ public class AutorizadorPermisos implements AuthorizationManager<RequestAuthoriz
         return rutas.get(recurso);
     }
 
+    //Comparo permisos del usuario con los requeridos para la entidad y acción solicitada
     public boolean tienePermiso(Authentication authentication, Entidad entidad, Permiso permiso) {
         if (authentication == null || !authentication.isAuthenticated()) {
             return false;

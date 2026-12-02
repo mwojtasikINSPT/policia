@@ -19,9 +19,13 @@ public class RolDTO {
     private String nombre;
     private String prefijo;
     private String descripcion;
-    private Set<String> habilitaciones = new HashSet<>();
+    private String habilitacion;
     private Set<RolPermisoEntidadDTO> permisosPorEntidad = new HashSet<>();
     private Boolean activo;
+    private boolean confirmarDesvinculacionFiscalia;
+
+    public boolean isConfirmarDesvinculacionFiscalia() { return confirmarDesvinculacionFiscalia; }
+    public void setConfirmarDesvinculacionFiscalia(boolean confirmar) { this.confirmarDesvinculacionFiscalia = confirmar; }
 
     public RolDTO() {
     }
@@ -66,12 +70,12 @@ public class RolDTO {
         this.descripcion = descripcion;
     }
 
-    public Set<String> getHabilitaciones() {
-        return habilitaciones;
+    public String getHabilitacion() {
+        return habilitacion;
     }
 
-    public void setHabilitaciones(Set<String> habilitaciones) {
-        this.habilitaciones = habilitaciones == null ? new HashSet<>() : new HashSet<>(habilitaciones);
+    public void setHabilitacion(String habilitacion) {
+        this.habilitacion = habilitacion;
     }
 
     public Set<RolPermisoEntidadDTO> getPermisosPorEntidad() {

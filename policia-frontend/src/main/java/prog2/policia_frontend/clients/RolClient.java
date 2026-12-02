@@ -189,4 +189,13 @@ public class RolClient {
 
                 return cantidad;
         }
+
+        public long contarCasosFiscalia(String codigo) {
+                Long cantidad = restClient.get().uri("/roles/{codigo}/casos-fiscalia/cantidad", codigo)
+                                .headers(sesionUsuario::aplicarAutenticacion).retrieve().body(Long.class);
+                if (cantidad == null) {
+                        throw new IllegalStateException("No se pudo obtener la cantidad de casos de fiscalía.");
+                }
+                return cantidad;
+        }
 }

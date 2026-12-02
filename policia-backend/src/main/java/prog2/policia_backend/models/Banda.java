@@ -1,5 +1,6 @@
 package prog2.policia_backend.models;
 
+import prog2.policia_backend.exceptions.ConflictoNegocioException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -11,7 +12,6 @@ import java.util.Collections;
 import java.util.List;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import prog2.policia_backend.exceptions.EstadoEntidadInvalidoException;
 import prog2.policia_backend.exceptions.OperacionNoPermitidaException;
 import org.hibernate.annotations.Formula;
 
@@ -52,7 +52,7 @@ public class Banda extends EntidadAuditable {
 
     public void validarPuedeDarseDeBaja() {
         if (!activo) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "BandaYaInactivaException",
                     "La banda ya se encuentra inactiva.");
         }
@@ -65,7 +65,7 @@ public class Banda extends EntidadAuditable {
 
     public void reactivar() {
         if (activo) {
-            throw new EstadoEntidadInvalidoException(
+            throw new ConflictoNegocioException(
                     "BandaYaActivaException",
                     "La banda ya se encuentra activa.");
         }

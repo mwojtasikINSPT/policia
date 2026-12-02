@@ -8,6 +8,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import prog2.policia_frontend.dtos.CasoJudicialDTO;
 import prog2.policia_frontend.dtos.SentenciaAsaltanteDTO;
+import prog2.policia_frontend.dtos.AsaltanteDTO;
+import prog2.policia_frontend.dtos.UsuarioDTO;
+import prog2.policia_frontend.dtos.AsignacionFiscalDTO;
+import prog2.policia_frontend.dtos.PruebaCulpabilidadDTO;
 import prog2.policia_frontend.security.SesionUsuario;
 
 // Se comunica con los endpoints de casos judiciales.
@@ -140,6 +144,73 @@ public class CasoJudicialClient {
                 .body(sentencia)
                 .retrieve()
                 .toBodilessEntity();
+    }
+
+    public List<UsuarioDTO> listarFiscalesDisponibles() {
+        List<UsuarioDTO> resultado = restClient.get().uri("/usuarios/fiscales-disponibles")
+                .headers(sesionUsuario::aplicarAutenticacion).retrieve()
+                .body(new ParameterizedTypeReference<List<UsuarioDTO>>() {});
+        return resultado == null ? List.of() : resultado;
+    }
+
+    public void asignarFiscal(String caso, String fiscal) {
+        validarCodigo(caso, "caso judicial");
+        validarCodigo(fiscal, "fiscal");
+        restClient.put().uri("/casos-judiciales/{codigo}/fiscal", caso)
+                .headers(sesionUsuario::aplicarAutenticacion).body(new AsignacionFiscalDTO(fiscal))
+                .retrieve().toBodilessEntity();
+    }
+
+    public void desvincularFiscal(String caso) {
+        validarCodigo(caso, "caso judicial");
+        restClient.delete().uri("/casos-judiciales/{codigo}/fiscal", caso)
+                .headers(sesionUsuario::aplicarAutenticacion).retrieve().toBodilessEntity();
+    }
+
+    public List<CasoJudicialDTO> listarMisCasosFiscalia() {
+        List<CasoJudicialDTO> resultado = restClient.get().uri("/fiscalia/casos")
+                .headers(sesionUsuario::aplicarAutenticacion).retrieve()
+                .body(new ParameterizedTypeReference<List<CasoJudicialDTO>>() {});
+        return resultado == null ? List.of() : resultado;
+    }
+
+    public CasoJudicialDTO consultarCasoFiscalia(String codigo) {
+        return restClient.get().uri("/fiscalia/casos/{codigo}", codigo)
+                .headers(sesionUsuario::aplicarAutenticacion).retrieve().body(CasoJudicialDTO.class);
+    }
+
+    public List<AsaltanteDTO> listarAsaltantesFiscalia(String caso) {
+        List<AsaltanteDTO> resultado = restClient.get().uri("/fiscalia/casos/{codigo}/asaltantes", caso)
+                .headers(sesionUsuario::aplicarAutenticacion).retrieve()
+                .body(new ParameterizedTypeReference<List<AsaltanteDTO>>() {});
+        return resultado == null ? List.of() : resultado;
+    }
+
+    public List<SentenciaAsaltanteDTO> listarSentenciasFiscalia(String caso) {
+        List<SentenciaAsaltanteDTO> resultado = restClient.get().uri("/fiscalia/casos/{codigo}/sentencias", caso)
+                .headers(sesionUsuario::aplicarAutenticacion).retrieve()
+                .body(new ParameterizedTypeReference<List<SentenciaAsaltanteDTO>>() {});
+        return resultado == null ? List.of() : resultado;
+    }
+
+    public List<PruebaCulpabilidadDTO> consultarPruebasCulpabilidad(String caso) {
+        List<PruebaCulpabilidadDTO> resultado = restClient.get()
+                .uri("/pruebas-culpabilidad?casoCodigo={caso}", caso)
+                .headers(sesionUsuario::aplicarAutenticacion).retrieve()
+                .body(new ParameterizedTypeReference<List<PruebaCulpabilidadDTO>>() {});
+        return resultado == null ? List.of() : resultado;
+    }
+
+    public void presentarPruebaCulpabilidad(String caso, String descripcion) {
+        if (descripcion == null || descripcion.isBlank() || descripcion.length() > 4000) {
+            throw new IllegalArgumentException("La descripción es obligatoria y admite hasta 4000 caracteres.");
+        }
+        PruebaCulpabilidadDTO datos = new PruebaCulpabilidadDTO();
+        datos.setCasoCodigo(caso);
+        datos.setDescripcion(descripcion);
+        restClient.post().uri("/pruebas-culpabilidad").headers(sesionUsuario::aplicarAutenticacion)
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON).body(datos)
+                .retrieve().toBodilessEntity();
     }
 
     // Verifica los datos obligatorios para crear un caso judicial.
