@@ -8,9 +8,9 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import prog2.policia_frontend.dtos.AsaltanteDTO;
-import prog2.policia_frontend.dtos.AbogadoDisponibleDTO;
+import prog2.policia_frontend.dtos.ProfesionalDisponibleDTO;
 import prog2.policia_frontend.dtos.AsignacionAbogadoDTO;
-import prog2.policia_frontend.dtos.ResultadoAsignacionAbogadoDTO;
+import prog2.policia_frontend.dtos.ResultadoOperacionDTO;
 import prog2.policia_frontend.security.SesionUsuario;
 
 /*
@@ -34,35 +34,30 @@ public class AsaltanteClient {
                 .build();
 
         this.sesionUsuario = sesionUsuario;
-        this.autenticacion = new java.util.function.Consumer<org.springframework.http.HttpHeaders>() {
-            @Override
-            public void accept(org.springframework.http.HttpHeaders headers) { sesionUsuario.aplicarAutenticacion(headers); }
-        };
+        this.autenticacion = sesionUsuario::aplicarAutenticacion;
     }
 
-    public List<AbogadoDisponibleDTO> listarAbogadosDisponibles() {
-        List<AbogadoDisponibleDTO> resultado = restClient.get().uri("/usuarios/abogados-disponibles")
-                .headers(autenticacion).retrieve().body(new ParameterizedTypeReference<List<AbogadoDisponibleDTO>>() {});
+    public List<ProfesionalDisponibleDTO> listarAbogadosDisponibles() {
+        List<ProfesionalDisponibleDTO> resultado = restClient.get().uri("/usuarios/abogados-disponibles")
+                .headers(autenticacion).retrieve().body(new ParameterizedTypeReference<List<ProfesionalDisponibleDTO>>() {});
         return resultado == null ? List.of() : resultado;
     }
 
-    public ResultadoAsignacionAbogadoDTO asignarAbogado(String asaltante, String abogado) {
+    public ResultadoOperacionDTO asignarAbogado(String asaltante, String abogado) {
         AsignacionAbogadoDTO datos = new AsignacionAbogadoDTO();
         datos.setAbogadoCodigo(abogado);
         return restClient.put().uri("/asaltantes/{codigo}/abogado-defensor", asaltante)
-                .headers(autenticacion).body(datos).retrieve().body(ResultadoAsignacionAbogadoDTO.class);
+                .headers(autenticacion).body(datos).retrieve().body(ResultadoOperacionDTO.class);
     }
 
-    public ResultadoAsignacionAbogadoDTO desvincularAbogado(String asaltante) {
+    public ResultadoOperacionDTO desvincularAbogado(String asaltante) {
         return restClient.delete().uri("/asaltantes/{codigo}/abogado-defensor", asaltante)
-                .headers(autenticacion).retrieve().body(ResultadoAsignacionAbogadoDTO.class);
+                .headers(autenticacion).retrieve().body(ResultadoOperacionDTO.class);
     }
 
     public List<AsaltanteDTO> listar(Boolean activo) {
         List<AsaltanteDTO> asaltantes = restClient.get().uri("/asaltantes")
-                .headers(new java.util.function.Consumer<org.springframework.http.HttpHeaders>() {
-                    @Override public void accept(org.springframework.http.HttpHeaders headers) { sesionUsuario.aplicarAutenticacion(headers); }
-                }).retrieve().body(new ParameterizedTypeReference<List<AsaltanteDTO>>() {});
+                .headers(sesionUsuario::aplicarAutenticacion).retrieve().body(new ParameterizedTypeReference<List<AsaltanteDTO>>() {});
         if (asaltantes == null) {
             return List.of();
         }

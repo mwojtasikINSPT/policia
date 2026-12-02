@@ -15,6 +15,7 @@ public class PaginadorGrid<T> {
 
     private final Grid<T> grid;
     private final int elementosPorPagina;
+    private final String textoSinResultados;
     private final List<T> elementos = new ArrayList<>();
     private final Button anterior = new Button("Anterior");
     private final Button siguiente = new Button("Siguiente");
@@ -23,6 +24,10 @@ public class PaginadorGrid<T> {
     private int paginaActual;
 
     public PaginadorGrid(Grid<T> grid, int elementosPorPagina) {
+        this(grid, elementosPorPagina, "Sin resultados");
+    }
+
+    public PaginadorGrid(Grid<T> grid, int elementosPorPagina, String textoSinResultados) {
 
         if (grid == null) {
             throw new IllegalArgumentException("El Grid es obligatorio.");
@@ -35,6 +40,7 @@ public class PaginadorGrid<T> {
 
         this.grid = grid;
         this.elementosPorPagina = elementosPorPagina;
+        this.textoSinResultados = textoSinResultados;
         this.controles = new HorizontalLayout(anterior, indicador, siguiente);
         this.controles.setAlignItems(HorizontalLayout.Alignment.CENTER);
 
@@ -69,7 +75,7 @@ public class PaginadorGrid<T> {
 
         if (elementos.isEmpty()) {
             grid.setItems(List.of());
-            indicador.setText("Sin resultados");
+            indicador.setText(textoSinResultados);
             anterior.setEnabled(false);
             siguiente.setEnabled(false);
             return;

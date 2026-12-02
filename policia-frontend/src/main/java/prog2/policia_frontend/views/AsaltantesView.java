@@ -31,8 +31,8 @@ import prog2.policia_frontend.clients.AsaltanteClient;
 import prog2.policia_frontend.clients.BandaClient;
 import prog2.policia_frontend.components.PaginadorGrid;
 import prog2.policia_frontend.dtos.AsaltanteDTO;
-import prog2.policia_frontend.dtos.AbogadoDisponibleDTO;
-import prog2.policia_frontend.dtos.ResultadoAsignacionAbogadoDTO;
+import prog2.policia_frontend.dtos.ProfesionalDisponibleDTO;
+import prog2.policia_frontend.dtos.ResultadoOperacionDTO;
 import prog2.policia_frontend.dtos.BandaDTO;
 import prog2.policia_frontend.layouts.MainLayout;
 import prog2.policia_frontend.security.PermisosInterfaz;
@@ -74,12 +74,7 @@ public class AsaltantesView extends VerticalLayout implements BeforeEnterObserve
 
     private void configurarTabla() {
         tabla.addColumn(AsaltanteDTO::getCodigo).setHeader("Código").setAutoWidth(true);
-        tabla.addColumn(new com.vaadin.flow.function.ValueProvider<AsaltanteDTO, String>() {
-            @Override
-            public String apply(AsaltanteDTO asaltante) {
-                return asaltante.getAbogadoDefensorCodigo() == null ? "Sin defensor" : asaltante.getAbogadoDefensorCodigo();
-            }
-        }).setHeader("Defensor").setAutoWidth(true);
+        tabla.addColumn(asaltante -> asaltante.getAbogadoDefensorCodigo() == null ? "Sin defensor" : asaltante.getAbogadoDefensorCodigo()).setHeader("Defensor").setAutoWidth(true);
         tabla.addColumn(AsaltanteDTO::getNombre).setHeader("Nombre").setAutoWidth(true).setFlexGrow(1);
         tabla.addColumn(asaltante -> asaltante.getBandaCodigo() != null ? asaltante.getBandaCodigo() : "Sin banda").setHeader("Banda").setAutoWidth(true);
         tabla.addColumn(asaltante -> Boolean.TRUE.equals(asaltante.getActivo()) ? "Activo" : "Inactivo").setHeader("Estado").setAutoWidth(true);
@@ -99,10 +94,7 @@ public class AsaltantesView extends VerticalLayout implements BeforeEnterObserve
     }
 
     private Component crearBotonesAccion(AsaltanteDTO asaltante) {
-        Button abogado = new Button("Asignar Defensor", new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
-            @Override
-            public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) { abrirAsignacionAbogado(asaltante); }
-        });
+        Button abogado = new Button("Asignar Defensor", evento -> { abrirAsignacionAbogado(asaltante); });
         abogado.setVisible(permisosInterfaz.puedeAsignarAbogados());
         Button botonVerCasos = new Button("Ver casos", evento -> verCasos(asaltante));
         botonVerCasos.setVisible(permisosInterfaz.puedeConsultarCasosJudiciales());
@@ -133,48 +125,39 @@ public class AsaltantesView extends VerticalLayout implements BeforeEnterObserve
     private void abrirAsignacionAbogado(AsaltanteDTO asaltante) {
         if (!permisosInterfaz.puedeAsignarAbogados()) { return; }
         try {
-            List<AbogadoDisponibleDTO> abogados = asaltanteClient.listarAbogadosDisponibles();
+            List<ProfesionalDisponibleDTO> abogados = asaltanteClient.listarAbogadosDisponibles();
             Dialog dialogo = new Dialog();
             dialogo.setHeaderTitle("Defensor de " + asaltante.getCodigo());
-            ComboBox<AbogadoDisponibleDTO> campo = new ComboBox<>("Defensor activo");
+            ComboBox<ProfesionalDisponibleDTO> campo = new ComboBox<>("Defensor activo");
             campo.setItems(abogados);
-            campo.setItemLabelGenerator(new com.vaadin.flow.component.ItemLabelGenerator<AbogadoDisponibleDTO>() {
+            campo.setItemLabelGenerator(new com.vaadin.flow.component.ItemLabelGenerator<ProfesionalDisponibleDTO>() {
                 @Override
-                public String apply(AbogadoDisponibleDTO abogado) { return abogado.getCodigo() + " - " + abogado.getNombre(); }
+                public String apply(ProfesionalDisponibleDTO abogado) { return abogado.getCodigo() + " - " + abogado.getNombre(); }
             });
             campo.setWidthFull();
-            for (AbogadoDisponibleDTO abogado : abogados) {
+            for (ProfesionalDisponibleDTO abogado : abogados) {
                 if (abogado.getCodigo().equals(asaltante.getAbogadoDefensorCodigo())) { campo.setValue(abogado); }
             }
             Paragraph actual = new Paragraph("Asignado actualmente: " + (asaltante.getAbogadoDefensorCodigo() == null ? "Sin defensor" : asaltante.getAbogadoDefensorCodigo()));
-            Button guardar = new Button("Guardar asignación", new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
-                @Override
-                public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) {
-                    if (campo.getValue() == null) {
-                        campo.setInvalid(true); campo.setErrorMessage("Seleccione un defensor activo"); return;
-                    }
-                    try {
-                        ResultadoAsignacionAbogadoDTO resultado = asaltanteClient.asignarAbogado(asaltante.getCodigo(), campo.getValue().getCodigo());
-                        dialogo.close(); cargarAsaltantes(); NotificacionUtils.mostrarExito(resultado.getMensaje());
-                    } catch (RestClientResponseException ex) { mostrarErrorOperacion(ex); }
-                    catch (ResourceAccessException ex) { NotificacionUtils.mostrarAdvertencia("No se puede conectar con el backend."); }
+            Button guardar = new Button("Guardar asignación", evento -> {
+                if (campo.getValue() == null) {
+                    campo.setInvalid(true); campo.setErrorMessage("Seleccione un defensor activo"); return;
                 }
+                try {
+                    ResultadoOperacionDTO resultado = asaltanteClient.asignarAbogado(asaltante.getCodigo(), campo.getValue().getCodigo());
+                    dialogo.close(); cargarAsaltantes(); NotificacionUtils.mostrarExito(resultado.getMensaje());
+                } catch (RestClientResponseException ex) { mostrarErrorOperacion(ex); }
+                catch (ResourceAccessException ex) { NotificacionUtils.mostrarAdvertencia("No se puede conectar con el backend."); }
             });
-            Button desvincular = new Button("Desvincular", new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
-                @Override
-                public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) {
-                    try {
-                        ResultadoAsignacionAbogadoDTO resultado = asaltanteClient.desvincularAbogado(asaltante.getCodigo());
-                        dialogo.close(); cargarAsaltantes(); NotificacionUtils.mostrarExito(resultado.getMensaje());
-                    } catch (RestClientResponseException ex) { mostrarErrorOperacion(ex); }
-                    catch (ResourceAccessException ex) { NotificacionUtils.mostrarAdvertencia("No se puede conectar con el backend."); }
-                }
+            Button desvincular = new Button("Desvincular", evento -> {
+                try {
+                    ResultadoOperacionDTO resultado = asaltanteClient.desvincularAbogado(asaltante.getCodigo());
+                    dialogo.close(); cargarAsaltantes(); NotificacionUtils.mostrarExito(resultado.getMensaje());
+                } catch (RestClientResponseException ex) { mostrarErrorOperacion(ex); }
+                catch (ResourceAccessException ex) { NotificacionUtils.mostrarAdvertencia("No se puede conectar con el backend."); }
             });
             desvincular.setEnabled(asaltante.getAbogadoDefensorCodigo() != null);
-            Button cancelar = new Button("Cancelar", new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
-                @Override
-                public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) { dialogo.close(); }
-            });
+            Button cancelar = new Button("Cancelar", evento -> { dialogo.close(); });
             dialogo.add(new VerticalLayout(actual, campo, new HorizontalLayout(guardar, desvincular, cancelar)));
             dialogo.open();
         } catch (RestClientResponseException ex) { mostrarErrorOperacion(ex); }
@@ -417,26 +400,20 @@ public class AsaltantesView extends VerticalLayout implements BeforeEnterObserve
         valorBusqueda.setPlaceholder("Ingrese una coincidencia");
         valorBusqueda.setClearButtonVisible(true);
         valorBusqueda.setVisible(false);
-        criterioBusqueda.addValueChangeListener(new com.vaadin.flow.component.HasValue.ValueChangeListener<com.vaadin.flow.component.AbstractField.ComponentValueChangeEvent<Select<String>, String>>() {
-            @Override public void valueChanged(com.vaadin.flow.component.AbstractField.ComponentValueChangeEvent<Select<String>, String> evento) {
-                valorBusqueda.clear();
-                valorBusqueda.setVisible(!"Todas".equals(evento.getValue()));
-                valorBusqueda.setLabel(evento.getValue());
-            }
+        criterioBusqueda.addValueChangeListener(evento -> {
+            valorBusqueda.clear();
+            valorBusqueda.setVisible(!"Todas".equals(evento.getValue()));
+            valorBusqueda.setLabel(evento.getValue());
         });
     }
 
     private HorizontalLayout crearBarraBusqueda() {
-        Button buscar = new Button("Buscar", new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
-            @Override public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) { aplicarFiltros(); }
-        });
-        Button limpiar = new Button("Limpiar", new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
-            @Override public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) {
-                criterioBusqueda.setValue("Todas");
-                valorBusqueda.clear();
-                filtroEstado.setValue("Todos");
-                aplicarFiltros();
-            }
+        Button buscar = new Button("Buscar", evento -> { aplicarFiltros(); });
+        Button limpiar = new Button("Limpiar", evento -> {
+            criterioBusqueda.setValue("Todas");
+            valorBusqueda.clear();
+            filtroEstado.setValue("Todos");
+            aplicarFiltros();
         });
         HorizontalLayout barra = new HorizontalLayout(criterioBusqueda, valorBusqueda, filtroEstado, buscar, limpiar);
         barra.setAlignItems(HorizontalLayout.Alignment.END);
@@ -456,11 +433,11 @@ public class AsaltantesView extends VerticalLayout implements BeforeEnterObserve
     }
 
     private boolean coincideCriterio(AsaltanteDTO dato, String criterio, String texto) {
-        if ("Código".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getCodigo()).contains(texto); }
-        if ("Nombre".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getNombre()).contains(texto); }
-        if ("Banda".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getBandaCodigo()).contains(texto); }
-        if ("Defensor".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getAbogadoDefensorCodigo()).contains(texto); }
-        if ("Motivo de baja".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getMotivoBaja()).contains(texto); }
+        if ("Código".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getCodigo(), texto); }
+        if ("Nombre".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getNombre(), texto); }
+        if ("Banda".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getBandaCodigo(), texto); }
+        if ("Defensor".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getAbogadoDefensorCodigo(), texto); }
+        if ("Motivo de baja".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getMotivoBaja(), texto); }
         return true;
     }
 

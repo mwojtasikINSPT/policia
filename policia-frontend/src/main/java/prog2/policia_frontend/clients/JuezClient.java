@@ -30,9 +30,7 @@ public class JuezClient {
 
     public List<JuezDTO> listar(Boolean activo) {
         List<JuezDTO> jueces = restClient.get().uri("/jueces")
-                .headers(new java.util.function.Consumer<org.springframework.http.HttpHeaders>() {
-                    @Override public void accept(org.springframework.http.HttpHeaders headers) { sesionUsuario.aplicarAutenticacion(headers); }
-                }).retrieve().body(new ParameterizedTypeReference<List<JuezDTO>>() {});
+                .headers(sesionUsuario::aplicarAutenticacion).retrieve().body(new ParameterizedTypeReference<List<JuezDTO>>() {});
         if (jueces == null) return List.of();
         if (activo == null) return jueces;
         return jueces.stream().filter(juez -> activo.equals(juez.getActivo())).toList();

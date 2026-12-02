@@ -6,7 +6,6 @@ import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
@@ -18,7 +17,6 @@ import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.Route;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -26,6 +24,7 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientResponseException;
 
 import prog2.policia_frontend.clients.JuezClient;
+import prog2.policia_frontend.components.PaginadorGrid;
 import prog2.policia_frontend.dtos.JuezDTO;
 import prog2.policia_frontend.layouts.MainLayout;
 import prog2.policia_frontend.security.PermisosInterfaz;
@@ -37,28 +36,21 @@ import prog2.policia_frontend.utils.NotificacionUtils;
 @PageTitle("Jueces | Sistema Policial")
 public class JuecesView extends VerticalLayout implements BeforeEnterObserver {
 
-    private static final int PAGE_SIZE = 10;
-
     private final JuezClient juezClient;
     private final PermisosInterfaz permisosInterfaz;
     private final Grid<JuezDTO> tabla = new Grid<>(JuezDTO.class, false);
+    private final PaginadorGrid<JuezDTO> paginadorJueces = new PaginadorGrid<>(tabla, 10,
+            "Página 1 de 1 · 0 registros");
     private final Select<String> criterioBusqueda = new Select<>();
     private final com.vaadin.flow.component.textfield.TextField valorBusqueda = new com.vaadin.flow.component.textfield.TextField("Buscar");
     private List<JuezDTO> datosBusqueda = List.of();
     private final Select<String> filtroEstado = new Select<>();
-    private final Button btnAnterior = new Button("Anterior");
-    private final Button btnSiguiente = new Button("Siguiente");
-    private final Span lblPaginacion = new Span();
-
-    private int paginaActual = 0;
-    private List<JuezDTO> listaCompletaJueces = new ArrayList<>();
 
     public JuecesView(JuezClient juezClient, PermisosInterfaz permisosInterfaz) {
         this.juezClient = juezClient;
         this.permisosInterfaz = permisosInterfaz;
         configurarFiltros();
         configurarTabla();
-        configurarPaginacion();
         configurarVista();
     }
 
@@ -116,23 +108,6 @@ public class JuecesView extends VerticalLayout implements BeforeEnterObserver {
         return new HorizontalLayout(botonVerCasos, botonModificar, botonEstado);
     }
 
-    private void configurarPaginacion() {
-        btnAnterior.addClickListener(evento -> {
-            if (paginaActual > 0) {
-                paginaActual--;
-                actualizarTabla();
-            }
-        });
-
-        btnSiguiente.addClickListener(evento -> {
-            int totalPaginas = (listaCompletaJueces.size() + PAGE_SIZE - 1) / PAGE_SIZE;
-            if (paginaActual < totalPaginas - 1) {
-                paginaActual++;
-                actualizarTabla();
-            }
-        });
-    }
-
     private void verCasos(JuezDTO juez) {
         UI.getCurrent().navigate(CasosJudicialesView.class, QueryParameters.simple(Map.of("juez", juez.getCodigo())));
     }
@@ -146,11 +121,8 @@ public class JuecesView extends VerticalLayout implements BeforeEnterObserver {
         HorizontalLayout filtros = crearBarraBusqueda();
         filtros.setAlignItems(Alignment.END);
 
-        HorizontalLayout paginacion = new HorizontalLayout(btnAnterior, lblPaginacion, btnSiguiente);
-        paginacion.setAlignItems(Alignment.CENTER);
-
         setSizeFull();
-        add(titulo, botonNuevo, filtros, tabla, paginacion);
+        add(titulo, botonNuevo, filtros, tabla, paginadorJueces.getControles());
         expand(tabla);
     }
 
@@ -319,18 +291,6 @@ public class JuecesView extends VerticalLayout implements BeforeEnterObserver {
         }
     }
 
-    private void actualizarTabla() {
-        int totalRegistros = listaCompletaJueces.size();
-        int totalPaginas = Math.max(1, (totalRegistros + PAGE_SIZE - 1) / PAGE_SIZE);
-        int desde = paginaActual * PAGE_SIZE;
-        int hasta = Math.min(desde + PAGE_SIZE, totalRegistros);
-
-        tabla.setItems(listaCompletaJueces.subList(desde, hasta));
-        btnAnterior.setEnabled(paginaActual > 0);
-        btnSiguiente.setEnabled(paginaActual < totalPaginas - 1);
-        lblPaginacion.setText(String.format("Página %d de %d · %d registros", paginaActual + 1, totalPaginas, totalRegistros));
-    }
-
     private void mostrarErrorOperacion(RestClientResponseException excepcion) {
         NotificacionUtils.mostrarAdvertencia(ErrorBackendUtils.obtenerMensaje(excepcion));
     }
@@ -347,26 +307,20 @@ public class JuecesView extends VerticalLayout implements BeforeEnterObserver {
         valorBusqueda.setPlaceholder("Ingrese una coincidencia");
         valorBusqueda.setClearButtonVisible(true);
         valorBusqueda.setVisible(false);
-        criterioBusqueda.addValueChangeListener(new com.vaadin.flow.component.HasValue.ValueChangeListener<com.vaadin.flow.component.AbstractField.ComponentValueChangeEvent<Select<String>, String>>() {
-            @Override public void valueChanged(com.vaadin.flow.component.AbstractField.ComponentValueChangeEvent<Select<String>, String> evento) {
-                valorBusqueda.clear();
-                valorBusqueda.setVisible(!"Todas".equals(evento.getValue()));
-                valorBusqueda.setLabel(evento.getValue());
-            }
+        criterioBusqueda.addValueChangeListener(evento -> {
+            valorBusqueda.clear();
+            valorBusqueda.setVisible(!"Todas".equals(evento.getValue()));
+            valorBusqueda.setLabel(evento.getValue());
         });
     }
 
     private HorizontalLayout crearBarraBusqueda() {
-        Button buscar = new Button("Buscar", new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
-            @Override public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) { aplicarFiltros(); }
-        });
-        Button limpiar = new Button("Limpiar", new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
-            @Override public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) {
-                criterioBusqueda.setValue("Todas");
-                valorBusqueda.clear();
-                filtroEstado.setValue("Todos");
-                aplicarFiltros();
-            }
+        Button buscar = new Button("Buscar", evento -> { aplicarFiltros(); });
+        Button limpiar = new Button("Limpiar", evento -> {
+            criterioBusqueda.setValue("Todas");
+            valorBusqueda.clear();
+            filtroEstado.setValue("Todos");
+            aplicarFiltros();
         });
         HorizontalLayout barra = new HorizontalLayout(criterioBusqueda, valorBusqueda, filtroEstado, buscar, limpiar);
         barra.setAlignItems(HorizontalLayout.Alignment.END);
@@ -382,17 +336,15 @@ public class JuecesView extends VerticalLayout implements BeforeEnterObserver {
                 filtrados.add(dato);
             }
         }
-        listaCompletaJueces = filtrados;
-        paginaActual = 0;
-        actualizarTabla();
+        paginadorJueces.setItems(filtrados);
     }
 
     private boolean coincideCriterio(JuezDTO dato, String criterio, String texto) {
-        if ("Código".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getCodigo()).contains(texto); }
-        if ("Nombre".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getNombre()).contains(texto); }
-        if ("Juez desde".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getJuezDesde()).contains(texto); }
-        if ("Años de servicio".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getAniosServicio()).contains(texto); }
-        if ("Motivo de baja".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getMotivoBaja()).contains(texto); }
+        if ("Código".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getCodigo(), texto); }
+        if ("Nombre".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getNombre(), texto); }
+        if ("Juez desde".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getJuezDesde(), texto); }
+        if ("Años de servicio".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getAniosServicio(), texto); }
+        if ("Motivo de baja".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getMotivoBaja(), texto); }
         return true;
     }
 

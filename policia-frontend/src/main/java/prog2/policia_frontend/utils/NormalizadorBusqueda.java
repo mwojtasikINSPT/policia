@@ -14,6 +14,10 @@ public final class NormalizadorBusqueda {
     private NormalizadorBusqueda() {
     }
 
+    public static boolean contiene(Object valor, String textoNormalizado) {
+        return normalizar(valor).contains(textoNormalizado);
+    }
+
     public static String normalizar(Object valor) {
         if (valor == null) {
             return "";

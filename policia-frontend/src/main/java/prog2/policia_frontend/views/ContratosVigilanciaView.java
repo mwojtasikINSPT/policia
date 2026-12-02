@@ -29,6 +29,7 @@ import prog2.policia_frontend.components.PaginadorGrid;
 import prog2.policia_frontend.dtos.ContratoVigilanciaDTO;
 import prog2.policia_frontend.dtos.SucursalDTO;
 import prog2.policia_frontend.dtos.UsuarioDTO;
+import prog2.policia_frontend.dtos.ProfesionalDisponibleDTO;
 import prog2.policia_frontend.layouts.MainLayout;
 import prog2.policia_frontend.security.PermisosInterfaz;
 import prog2.policia_frontend.utils.NormalizadorBusqueda;
@@ -196,7 +197,7 @@ public class ContratosVigilanciaView extends VerticalLayout implements BeforeEnt
         dialogo.setHeaderTitle(esCreacion ? "Nuevo contrato de vigilancia" : "Modificar " + contrato.getCodigo());
 
         DatePicker campoFecha = new DatePicker("Fecha");
-        Select<UsuarioDTO> campoVigilante = new Select<>();
+        Select<ProfesionalDisponibleDTO> campoVigilante = new Select<>();
         Select<SucursalDTO> campoSucursal = new Select<>();
         Select<String> campoConArma = new Select<>();
 
@@ -293,7 +294,7 @@ public class ContratosVigilanciaView extends VerticalLayout implements BeforeEnt
     }
 
     // Actualiza las opciones al cambiar la fecha y conserva solo selecciones disponibles.
-    private void cargarVigilantesDisponibles(LocalDate fecha, Select<UsuarioDTO> selector,
+    private void cargarVigilantesDisponibles(LocalDate fecha, Select<ProfesionalDisponibleDTO> selector,
             String contratoCodigo, String codigoSeleccionado) {
         selector.clear();
         selector.setItems(List.of());
@@ -303,12 +304,12 @@ public class ContratosVigilanciaView extends VerticalLayout implements BeforeEnt
             return;
         }
         try {
-            List<UsuarioDTO> disponibles = contratoClient.listarVigilantesDisponibles(fecha, contratoCodigo);
+            List<ProfesionalDisponibleDTO> disponibles = contratoClient.listarVigilantesDisponibles(fecha, contratoCodigo);
             selector.setItems(disponibles);
             selector.setEnabled(!disponibles.isEmpty());
             selector.setHelperText(disponibles.isEmpty() ? "No hay vigilantes activos disponibles para esta fecha."
                     : "Solo se muestran vigilantes activos y disponibles para esta fecha.");
-            for (UsuarioDTO vigilante : disponibles) {
+            for (ProfesionalDisponibleDTO vigilante : disponibles) {
                 if (vigilante.getCodigo().equals(codigoSeleccionado)) {
                     selector.setValue(vigilante);
                     break;
@@ -419,28 +420,22 @@ public class ContratosVigilanciaView extends VerticalLayout implements BeforeEnt
         valorBusqueda.setPlaceholder("Ingrese una coincidencia");
         valorBusqueda.setClearButtonVisible(true);
         valorBusqueda.setVisible(false);
-        criterioBusqueda.addValueChangeListener(new com.vaadin.flow.component.HasValue.ValueChangeListener<com.vaadin.flow.component.AbstractField.ComponentValueChangeEvent<Select<String>, String>>() {
-            @Override public void valueChanged(com.vaadin.flow.component.AbstractField.ComponentValueChangeEvent<Select<String>, String> evento) {
-                valorBusqueda.clear();
-                valorBusqueda.setVisible(!"Todas".equals(evento.getValue()));
-                valorBusqueda.setLabel(evento.getValue());
-            }
+        criterioBusqueda.addValueChangeListener(evento -> {
+            valorBusqueda.clear();
+            valorBusqueda.setVisible(!"Todas".equals(evento.getValue()));
+            valorBusqueda.setLabel(evento.getValue());
         });
     }
 
     private HorizontalLayout crearBarraBusqueda() {
-        Button buscar = new Button("Buscar", new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
-            @Override public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) { aplicarFiltros(); }
-        });
-        Button limpiar = new Button("Limpiar", new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
-            @Override public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) {
-                criterioBusqueda.setValue("Todas");
-                vigilantePendiente = null;
-                avisoPendientes.setVisible(false);
-                valorBusqueda.clear();
-                filtroEstado.setValue("Todos");
-                aplicarFiltros();
-            }
+        Button buscar = new Button("Buscar", evento -> { aplicarFiltros(); });
+        Button limpiar = new Button("Limpiar", evento -> {
+            criterioBusqueda.setValue("Todas");
+            vigilantePendiente = null;
+            avisoPendientes.setVisible(false);
+            valorBusqueda.clear();
+            filtroEstado.setValue("Todos");
+            aplicarFiltros();
         });
         HorizontalLayout barra = new HorizontalLayout(criterioBusqueda, valorBusqueda, filtroEstado, buscar, limpiar);
         barra.setAlignItems(HorizontalLayout.Alignment.END);
@@ -465,12 +460,12 @@ public class ContratosVigilanciaView extends VerticalLayout implements BeforeEnt
     }
 
     private boolean coincideCriterio(ContratoVigilanciaDTO dato, String criterio, String texto) {
-        if ("Código".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getCodigo()).contains(texto); }
-        if ("Fecha".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getFecha()).contains(texto); }
-        if ("Vigilante".equals(criterio)) { return NormalizadorBusqueda.normalizar(textoVigilante(dato)).contains(texto); }
-        if ("Sucursal".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getSucursalCodigo()).contains(texto); }
-        if ("Con arma".equals(criterio)) { return NormalizadorBusqueda.normalizar(Boolean.TRUE.equals(dato.getConArma()) ? "Sí" : "No").contains(texto); }
-        if ("Motivo de baja".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getMotivoBaja()).contains(texto); }
+        if ("Código".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getCodigo(), texto); }
+        if ("Fecha".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getFecha(), texto); }
+        if ("Vigilante".equals(criterio)) { return NormalizadorBusqueda.contiene(textoVigilante(dato), texto); }
+        if ("Sucursal".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getSucursalCodigo(), texto); }
+        if ("Con arma".equals(criterio)) { return NormalizadorBusqueda.contiene(Boolean.TRUE.equals(dato.getConArma()) ? "Sí" : "No", texto); }
+        if ("Motivo de baja".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getMotivoBaja(), texto); }
         return true;
     }
 

@@ -16,31 +16,30 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import prog2.policia_frontend.dtos.PresentacionPruebaDefensaDTO;
 import prog2.policia_frontend.dtos.PruebaDefensaDTO;
+import prog2.policia_frontend.dtos.PruebaCulpabilidadDTO;
 import prog2.policia_frontend.security.SesionUsuario;
 
+// Comunica las consultas y presentaciones de pruebas, conservando los contratos de cada tipo.
 @Service
 @VaadinSessionScope
-public class PruebaDefensaClient {
+public class PruebasClient {
     public static final int MAXIMO_ARCHIVO = 2097152;
     private final RestClient restClient;
     private final Consumer<HttpHeaders> autenticacion;
 
-    public PruebaDefensaClient(@Value("${backend.url}") String backendUrl, SesionUsuario sesion) {
+    public PruebasClient(@Value("${backend.url}") String backendUrl, SesionUsuario sesion) {
         restClient = RestClient.builder().baseUrl(backendUrl).build();
-        autenticacion = new Consumer<HttpHeaders>() {
-            @Override
-            public void accept(HttpHeaders headers) { sesion.aplicarAutenticacion(headers); }
-        };
+        autenticacion = sesion::aplicarAutenticacion;
     }
 
-    public List<PruebaDefensaDTO> consultar(String asaltante, String caso) {
+    public List<PruebaDefensaDTO> consultarPruebasDefensa(String asaltante, String caso) {
         List<PruebaDefensaDTO> resultado = restClient.get()
                 .uri("/pruebas-defensa?asaltanteCodigo={asaltante}&casoCodigo={caso}", asaltante, caso)
                 .headers(autenticacion).retrieve().body(new ParameterizedTypeReference<List<PruebaDefensaDTO>>() {});
         return resultado == null ? List.of() : resultado;
     }
 
-    public PruebaDefensaDTO presentar(PresentacionPruebaDefensaDTO datos, String nombre, String tipo, byte[] contenido) {
+    public PruebaDefensaDTO presentarPruebaDefensa(PresentacionPruebaDefensaDTO datos, String nombre, String tipo, byte[] contenido) {
         if (datos.getDescripcion() == null || datos.getDescripcion().isBlank()) {
             throw new IllegalArgumentException("La descripción es obligatoria.");
         }
@@ -64,9 +63,29 @@ public class PruebaDefensaClient {
                 .contentType(MediaType.MULTIPART_FORM_DATA).body(partes).retrieve().body(PruebaDefensaDTO.class);
     }
 
-    public ResponseEntity<byte[]> descargar(Long id) {
+    public ResponseEntity<byte[]> descargarArchivoDefensa(Long id) {
         return restClient.get().uri("/pruebas-defensa/{id}/archivo", id).headers(autenticacion)
                 .retrieve().toEntity(byte[].class);
+    }
+
+    public List<PruebaCulpabilidadDTO> consultarPruebasCulpabilidad(String caso) {
+        List<PruebaCulpabilidadDTO> resultado = restClient.get()
+                .uri("/pruebas-culpabilidad?casoCodigo={caso}", caso)
+                .headers(autenticacion).retrieve()
+                .body(new ParameterizedTypeReference<List<PruebaCulpabilidadDTO>>() {});
+        return resultado == null ? List.of() : resultado;
+    }
+
+    public void presentarPruebaCulpabilidad(String caso, String descripcion) {
+        if (descripcion == null || descripcion.isBlank() || descripcion.length() > 4000) {
+            throw new IllegalArgumentException("La descripción es obligatoria y admite hasta 4000 caracteres.");
+        }
+        PruebaCulpabilidadDTO datos = new PruebaCulpabilidadDTO();
+        datos.setCasoCodigo(caso);
+        datos.setDescripcion(descripcion);
+        restClient.post().uri("/pruebas-culpabilidad").headers(autenticacion)
+                .contentType(MediaType.APPLICATION_JSON).body(datos)
+                .retrieve().toBodilessEntity();
     }
 
     public void validarAdjuntoDeclarado(String nombre, long tamano, String tipo) {

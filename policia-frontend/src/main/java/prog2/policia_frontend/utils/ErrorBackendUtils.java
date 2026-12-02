@@ -17,13 +17,8 @@ public final class ErrorBackendUtils {
     }
 
     public static boolean tieneCodigo(RestClientResponseException excepcion, String codigo) {
-        try {
-            JsonNode respuesta = MAPEADOR.readTree(excepcion.getResponseBodyAsString());
-            JsonNode valor = respuesta.get("codigo");
-            return valor != null && codigo.equals(valor.asString());
-        } catch (Exception ignorada) {
-            return false;
-        }
+        return excepcion != null && codigo != null
+                && codigo.equals(obtenerCampoDelJson(excepcion.getResponseBodyAsString(), "codigo"));
     }
 
     public static String obtenerMensaje(
@@ -47,11 +42,11 @@ public final class ErrorBackendUtils {
             // La respuesta no utiliza el formato uniforme del backend.
         }
 
-        String mensajeCrudo = obtenerMensajeDelJson(
-                excepcion.getResponseBodyAsString()
+        String mensajeCrudo = obtenerCampoDelJson(
+                excepcion.getResponseBodyAsString(), "mensaje"
         );
 
-        if (mensajeCrudo != null) {
+        if (mensajeCrudo != null && !mensajeCrudo.isBlank()) {
             return mensajeCrudo;
         }
 
@@ -65,17 +60,17 @@ public final class ErrorBackendUtils {
         };
     }
 
-    private static String obtenerMensajeDelJson(String cuerpo) {
+    private static String obtenerCampoDelJson(String cuerpo, String campo) {
         if (cuerpo == null || cuerpo.isBlank()) {
             return null;
         }
 
         try {
             JsonNode respuesta = MAPEADOR.readTree(cuerpo);
-            JsonNode mensaje = respuesta.get("mensaje");
+            JsonNode valor = respuesta.get(campo);
 
-            if (mensaje != null && !mensaje.asString().isBlank()) {
-                return mensaje.asString();
+            if (valor != null) {
+                return valor.asString();
             }
         } catch (Exception ignorada) {
             // Se utiliza el mensaje general correspondiente al estado HTTP.

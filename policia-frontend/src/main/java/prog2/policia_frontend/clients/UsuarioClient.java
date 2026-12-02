@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 import prog2.policia_frontend.dtos.BajaUsuarioDTO;
-import prog2.policia_frontend.dtos.ResultadoBajaUsuarioDTO;
+import prog2.policia_frontend.dtos.ResultadoOperacionDTO;
 import prog2.policia_frontend.dtos.CambioPasswordDTO;
 import prog2.policia_frontend.dtos.UsuarioDTO;
 import prog2.policia_frontend.dtos.UsuarioFormularioDTO;
@@ -32,20 +32,18 @@ public class UsuarioClient {
     // Consulta los usuarios autorizados; el estado se conserva para formularios.
     public List<UsuarioDTO> listar(Boolean activo) {
         List<UsuarioDTO> usuarios = restClient.get().uri("/usuarios")
-                .headers(new java.util.function.Consumer<org.springframework.http.HttpHeaders>() {
-                    @Override public void accept(org.springframework.http.HttpHeaders headers) { sesionUsuario.aplicarAutenticacion(headers); }
-                }).retrieve().body(new ParameterizedTypeReference<List<UsuarioDTO>>() {});
+                .headers(sesionUsuario::aplicarAutenticacion).retrieve().body(new ParameterizedTypeReference<List<UsuarioDTO>>() {});
         if (usuarios == null) return List.of();
         if (activo == null) return usuarios;
         return usuarios.stream().filter(usuario -> activo.equals(usuario.getActivo())).toList();
     }
 
     // Realiza la baja lógica del usuario, conservándolo como inactivo.
-    public ResultadoBajaUsuarioDTO darDeBaja(String codigo, String motivoBaja) {
+    public ResultadoOperacionDTO darDeBaja(String codigo, String motivoBaja) {
         return darDeBaja(codigo, motivoBaja, false);
     }
 
-    public ResultadoBajaUsuarioDTO darDeBaja(String codigo, String motivoBaja, boolean confirmarFiscalia) {
+    public ResultadoOperacionDTO darDeBaja(String codigo, String motivoBaja, boolean confirmarFiscalia) {
         validarCodigo(codigo);
 
         if (motivoBaja == null || motivoBaja.isBlank()) {
@@ -57,13 +55,10 @@ public class UsuarioClient {
 
         return restClient.patch()
                 .uri("/usuarios/{codigo}/baja", codigo.trim().toUpperCase())
-                .headers(new java.util.function.Consumer<org.springframework.http.HttpHeaders>() {
-                    @Override
-                    public void accept(org.springframework.http.HttpHeaders headers) { sesionUsuario.aplicarAutenticacion(headers); }
-                })
+                .headers(sesionUsuario::aplicarAutenticacion)
                 .body(datosBaja)
                 .retrieve()
-                .body(ResultadoBajaUsuarioDTO.class);
+                .body(ResultadoOperacionDTO.class);
     }
 
     // Solicita la reactivación de un usuario inactivo.

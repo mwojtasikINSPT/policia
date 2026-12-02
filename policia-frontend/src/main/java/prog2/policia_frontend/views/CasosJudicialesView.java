@@ -27,7 +27,7 @@ import prog2.policia_frontend.clients.AsaltanteClient;
 import prog2.policia_frontend.clients.AsaltoClient;
 import prog2.policia_frontend.clients.CasoJudicialClient;
 import prog2.policia_frontend.clients.JuezClient;
-import prog2.policia_frontend.clients.PruebaDefensaClient;
+import prog2.policia_frontend.clients.PruebasClient;
 import prog2.policia_frontend.components.PruebasDefensaDialog;
 import prog2.policia_frontend.components.PruebasCulpabilidadDialog;
 import prog2.policia_frontend.components.PaginadorGrid;
@@ -36,7 +36,7 @@ import prog2.policia_frontend.dtos.AsaltoDTO;
 import prog2.policia_frontend.dtos.CasoJudicialDTO;
 import prog2.policia_frontend.dtos.JuezDTO;
 import prog2.policia_frontend.dtos.SentenciaAsaltanteDTO;
-import prog2.policia_frontend.dtos.UsuarioDTO;
+import prog2.policia_frontend.dtos.ProfesionalDisponibleDTO;
 import prog2.policia_frontend.layouts.MainLayout;
 import prog2.policia_frontend.security.PermisosInterfaz;
 import prog2.policia_frontend.utils.NormalizadorBusqueda;
@@ -52,7 +52,7 @@ public class CasosJudicialesView extends VerticalLayout implements BeforeEnterOb
     private final AsaltoClient asaltoClient;
     private final AsaltanteClient asaltanteClient;
     private final JuezClient juezClient;
-    private final PruebaDefensaClient pruebaDefensaClient;
+    private final PruebasClient pruebasClient;
     private final PermisosInterfaz permisosInterfaz;
     private final Grid<CasoJudicialDTO> tabla = new Grid<>(CasoJudicialDTO.class, false);
     private final PaginadorGrid<CasoJudicialDTO> paginadorCasos = new PaginadorGrid<>(tabla, 10);
@@ -63,12 +63,12 @@ public class CasosJudicialesView extends VerticalLayout implements BeforeEnterOb
     private final Button botonVolver = new Button("Volver");
     private String rutaVolver;
 
-    public CasosJudicialesView(CasoJudicialClient casoJudicialClient, AsaltoClient asaltoClient, AsaltanteClient asaltanteClient, JuezClient juezClient, PermisosInterfaz permisosInterfaz, PruebaDefensaClient pruebaDefensaClient) {
+    public CasosJudicialesView(CasoJudicialClient casoJudicialClient, AsaltoClient asaltoClient, AsaltanteClient asaltanteClient, JuezClient juezClient, PermisosInterfaz permisosInterfaz, PruebasClient pruebasClient) {
         this.casoJudicialClient = casoJudicialClient;
         this.asaltoClient = asaltoClient;
         this.asaltanteClient = asaltanteClient;
         this.juezClient = juezClient;
-        this.pruebaDefensaClient = pruebaDefensaClient;
+        this.pruebasClient = pruebasClient;
         this.permisosInterfaz = permisosInterfaz;
         botonVolver.setVisible(false);
         botonVolver.addClickListener(evento -> {
@@ -111,7 +111,7 @@ public class CasosJudicialesView extends VerticalLayout implements BeforeEnterOb
         }
         if (permisosInterfaz.puedeConsultarPruebasCulpabilidad()) {
             tabla.addComponentColumn(c -> new Button("Pruebas de culpabilidad", e ->
-                    new PruebasCulpabilidadDialog(casoJudicialClient, permisosInterfaz, c.getCodigo(), false).open()))
+                    new PruebasCulpabilidadDialog(pruebasClient, permisosInterfaz, c.getCodigo(), false).open()))
                     .setHeader("Culpabilidad").setAutoWidth(true);
         }
         tabla.addColumn(caso -> Boolean.TRUE.equals(caso.getSentenciado()) ? "Completo" : "Pendiente").setHeader("Sentencias").setAutoWidth(true);
@@ -160,15 +160,15 @@ public class CasosJudicialesView extends VerticalLayout implements BeforeEnterOb
 
     private void abrirAsignacionFiscal(CasoJudicialDTO caso) {
         try {
-            List<UsuarioDTO> disponibles = casoJudicialClient.listarFiscalesDisponibles();
+            List<ProfesionalDisponibleDTO> disponibles = casoJudicialClient.listarFiscalesDisponibles();
             if (disponibles.isEmpty()) {
                 NotificacionUtils.mostrarInformacion("No hay usuarios activos habilitados para fiscalía."); return;
             }
             Dialog dialogo = new Dialog(); dialogo.setHeaderTitle("Fiscal de " + caso.getCodigo());
-            Select<UsuarioDTO> fiscal = new Select<>(); fiscal.setLabel("Fiscal");
+            Select<ProfesionalDisponibleDTO> fiscal = new Select<>(); fiscal.setLabel("Fiscal");
             fiscal.setItems(disponibles); fiscal.setRequiredIndicatorVisible(true);
             fiscal.setItemLabelGenerator(u -> u.getCodigo() + " · " + u.getNombre());
-            for (UsuarioDTO usuario : disponibles) {
+            for (ProfesionalDisponibleDTO usuario : disponibles) {
                 if (usuario.getCodigo().equals(caso.getFiscalCodigo())) { fiscal.setValue(usuario); break; }
             }
             Button guardar = new Button("Guardar asignación", e -> {
@@ -285,17 +285,11 @@ public class CasosJudicialesView extends VerticalLayout implements BeforeEnterOb
         dialogo.setWidth("760px");
         Grid<SentenciaAsaltanteDTO> tablaSentencias = new Grid<>(SentenciaAsaltanteDTO.class, false);
         if (permisosInterfaz.puedeConsultarPruebas()) {
-            tablaSentencias.addComponentColumn(new com.vaadin.flow.function.ValueProvider<SentenciaAsaltanteDTO, com.vaadin.flow.component.Component>() {
-                @Override
-                public com.vaadin.flow.component.Component apply(SentenciaAsaltanteDTO sentencia) {
-                    return new Button("Pruebas de defensa", new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
-                        @Override
-                        public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) {
-                            new PruebasDefensaDialog(pruebaDefensaClient, permisosInterfaz,
-                                    sentencia.getAsaltanteCodigo(), caso.getCodigo(), false).open();
-                        }
-                    });
-                }
+            tablaSentencias.addComponentColumn(sentencia -> {
+                return new Button("Pruebas de defensa", evento -> {
+                    new PruebasDefensaDialog(pruebasClient, permisosInterfaz,
+                            sentencia.getAsaltanteCodigo(), caso.getCodigo(), false).open();
+                });
             }).setHeader("Defensa").setAutoWidth(true);
         }
         tablaSentencias.addColumn(SentenciaAsaltanteDTO::getAsaltanteCodigo).setHeader("Asaltante").setAutoWidth(true);
@@ -573,26 +567,20 @@ public class CasosJudicialesView extends VerticalLayout implements BeforeEnterOb
         valorBusqueda.setPlaceholder("Ingrese una coincidencia");
         valorBusqueda.setClearButtonVisible(true);
         valorBusqueda.setVisible(false);
-        criterioBusqueda.addValueChangeListener(new com.vaadin.flow.component.HasValue.ValueChangeListener<com.vaadin.flow.component.AbstractField.ComponentValueChangeEvent<Select<String>, String>>() {
-            @Override public void valueChanged(com.vaadin.flow.component.AbstractField.ComponentValueChangeEvent<Select<String>, String> evento) {
-                valorBusqueda.clear();
-                valorBusqueda.setVisible(!"Todas".equals(evento.getValue()));
-                valorBusqueda.setLabel(evento.getValue());
-            }
+        criterioBusqueda.addValueChangeListener(evento -> {
+            valorBusqueda.clear();
+            valorBusqueda.setVisible(!"Todas".equals(evento.getValue()));
+            valorBusqueda.setLabel(evento.getValue());
         });
     }
 
     private HorizontalLayout crearBarraBusqueda() {
-        Button buscar = new Button("Buscar", new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
-            @Override public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) { aplicarFiltros(); }
-        });
-        Button limpiar = new Button("Limpiar", new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
-            @Override public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) {
-                criterioBusqueda.setValue("Todas");
-                valorBusqueda.clear();
-                filtroEstado.setValue("Todos");
-                aplicarFiltros();
-            }
+        Button buscar = new Button("Buscar", evento -> { aplicarFiltros(); });
+        Button limpiar = new Button("Limpiar", evento -> {
+            criterioBusqueda.setValue("Todas");
+            valorBusqueda.clear();
+            filtroEstado.setValue("Todos");
+            aplicarFiltros();
         });
         HorizontalLayout barra = new HorizontalLayout(criterioBusqueda, valorBusqueda, filtroEstado, buscar, limpiar);
         barra.setAlignItems(HorizontalLayout.Alignment.END);
@@ -612,13 +600,13 @@ public class CasosJudicialesView extends VerticalLayout implements BeforeEnterOb
     }
 
     private boolean coincideCriterio(CasoJudicialDTO dato, String criterio, String texto) {
-        if ("Código".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getCodigo()).contains(texto); }
-        if ("Asalto".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getAsaltoCodigo()).contains(texto); }
-        if ("Juez".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getJuezCodigo()).contains(texto); }
-        if ("Fiscal".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getFiscalCodigo() == null ? "Sin fiscal" : dato.getFiscalCodigo()).contains(texto); }
-        if ("Asaltante".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getAsaltanteCodigos()).contains(texto); }
-        if ("Sentenciado".equals(criterio)) { return NormalizadorBusqueda.normalizar(Boolean.TRUE.equals(dato.getSentenciado()) ? "Sí" : "No").contains(texto); }
-        if ("Motivo de reapertura".equals(criterio)) { return NormalizadorBusqueda.normalizar(dato.getMotivoReapertura()).contains(texto); }
+        if ("Código".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getCodigo(), texto); }
+        if ("Asalto".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getAsaltoCodigo(), texto); }
+        if ("Juez".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getJuezCodigo(), texto); }
+        if ("Fiscal".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getFiscalCodigo() == null ? "Sin fiscal" : dato.getFiscalCodigo(), texto); }
+        if ("Asaltante".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getAsaltanteCodigos(), texto); }
+        if ("Sentenciado".equals(criterio)) { return NormalizadorBusqueda.contiene(Boolean.TRUE.equals(dato.getSentenciado()) ? "Sí" : "No", texto); }
+        if ("Motivo de reapertura".equals(criterio)) { return NormalizadorBusqueda.contiene(dato.getMotivoReapertura(), texto); }
         return true;
     }
 

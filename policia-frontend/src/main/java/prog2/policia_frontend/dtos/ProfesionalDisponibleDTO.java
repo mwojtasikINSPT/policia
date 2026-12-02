@@ -2,8 +2,9 @@ package prog2.policia_frontend.dtos;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+// Identifica profesionales disponibles en los selectores de asignación.
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class AbogadoDisponibleDTO {
+public class ProfesionalDisponibleDTO {
     private String codigo;
     private String nombre;
 

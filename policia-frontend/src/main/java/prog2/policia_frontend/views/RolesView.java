@@ -1,7 +1,5 @@
 package prog2.policia_frontend.views;
 
-import com.vaadin.flow.component.ClickEvent;
-import com.vaadin.flow.component.ComponentEventListener;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
@@ -33,7 +31,6 @@ import prog2.policia_frontend.clients.RolClient;
 import prog2.policia_frontend.dtos.RolDTO;
 import prog2.policia_frontend.dtos.RolPermisoEntidadDTO;
 import prog2.policia_frontend.layouts.MainLayout;
-import prog2.policia_frontend.security.PermisosApp;
 import prog2.policia_frontend.security.PermisosInterfaz;
 import prog2.policia_frontend.utils.NormalizadorBusqueda;
 import prog2.policia_frontend.utils.ErrorBackendUtils;
@@ -160,16 +157,16 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
 
         Select<String> tipoPermiso = new Select<>();
         tipoPermiso.setLabel("1. Elegí un permiso");
-        tipoPermiso.setItems(PermisosApp.ESCRITURA, PermisosApp.LECTURA, PermisosApp.LECTURA_DATOS_PROPIOS);
+        tipoPermiso.setItems(PermisosInterfaz.ESCRITURA, PermisosInterfaz.LECTURA, PermisosInterfaz.LECTURA_DATOS_PROPIOS);
         tipoPermiso.setItemLabelGenerator(this::nombrePermiso);
         tipoPermiso.setPlaceholder("Seleccioná un permiso");
         tipoPermiso.setWidthFull();
-        MultiSelectComboBox<String> escritura = crearSelectorEntidades(PermisosApp.ESCRITURA);
-        MultiSelectComboBox<String> lectura = crearSelectorEntidades(PermisosApp.LECTURA);
-        MultiSelectComboBox<String> propios = crearSelectorEntidades(PermisosApp.LECTURA_DATOS_PROPIOS);
-        VerticalLayout opcionesEscritura = crearOpcionesEntidades(escritura, PermisosApp.ESCRITURA);
-        VerticalLayout opcionesLectura = crearOpcionesEntidades(lectura, PermisosApp.LECTURA);
-        VerticalLayout opcionesPropios = crearOpcionesEntidades(propios, PermisosApp.LECTURA_DATOS_PROPIOS);
+        MultiSelectComboBox<String> escritura = crearSelectorEntidades(PermisosInterfaz.ESCRITURA);
+        MultiSelectComboBox<String> lectura = crearSelectorEntidades(PermisosInterfaz.LECTURA);
+        MultiSelectComboBox<String> propios = crearSelectorEntidades(PermisosInterfaz.LECTURA_DATOS_PROPIOS);
+        VerticalLayout opcionesEscritura = crearOpcionesEntidades(escritura, PermisosInterfaz.ESCRITURA);
+        VerticalLayout opcionesLectura = crearOpcionesEntidades(lectura, PermisosInterfaz.LECTURA);
+        VerticalLayout opcionesPropios = crearOpcionesEntidades(propios, PermisosInterfaz.LECTURA_DATOS_PROPIOS);
 
         opcionesEscritura.setVisible(false);
         opcionesLectura.setVisible(false);
@@ -177,9 +174,9 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
 
         tipoPermiso.addValueChangeListener(evento -> {
             String seleccionado = evento.getValue();
-            opcionesEscritura.setVisible(PermisosApp.ESCRITURA.equals(seleccionado));
-            opcionesLectura.setVisible(PermisosApp.LECTURA.equals(seleccionado));
-            opcionesPropios.setVisible(PermisosApp.LECTURA_DATOS_PROPIOS.equals(seleccionado));
+            opcionesEscritura.setVisible(PermisosInterfaz.ESCRITURA.equals(seleccionado));
+            opcionesLectura.setVisible(PermisosInterfaz.LECTURA.equals(seleccionado));
+            opcionesPropios.setVisible(PermisosInterfaz.LECTURA_DATOS_PROPIOS.equals(seleccionado));
         });
         Button continuar = new Button("Continuar con lectura", evento -> {
             Dialog confirmacion = new Dialog();
@@ -188,11 +185,11 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
             Button si = new Button("Sí", clic -> {
                 lectura.setValue(new HashSet<>(escritura.getSelectedItems()));
                 confirmacion.close();
-                tipoPermiso.setValue(PermisosApp.LECTURA);
+                tipoPermiso.setValue(PermisosInterfaz.LECTURA);
             });
             Button no = new Button("No, elegir manualmente", clic -> {
                 confirmacion.close();
-                tipoPermiso.setValue(PermisosApp.LECTURA);
+                tipoPermiso.setValue(PermisosInterfaz.LECTURA);
             });
             confirmacion.add(new VerticalLayout(pregunta, new HorizontalLayout(si, no)));
             confirmacion.open();
@@ -214,24 +211,24 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
                 habilitacion.setValue(rol.getHabilitacion());
             }
             if (rol.getPermisosPorEntidad() != null) {
-                incluirEntidadesExistentes(escritura, PermisosApp.ESCRITURA, rol.getPermisosPorEntidad());
-                incluirEntidadesExistentes(lectura, PermisosApp.LECTURA, rol.getPermisosPorEntidad());
-                incluirEntidadesExistentes(propios, PermisosApp.LECTURA_DATOS_PROPIOS, rol.getPermisosPorEntidad());
+                incluirEntidadesExistentes(escritura, PermisosInterfaz.ESCRITURA, rol.getPermisosPorEntidad());
+                incluirEntidadesExistentes(lectura, PermisosInterfaz.LECTURA, rol.getPermisosPorEntidad());
+                incluirEntidadesExistentes(propios, PermisosInterfaz.LECTURA_DATOS_PROPIOS, rol.getPermisosPorEntidad());
                 for (RolPermisoEntidadDTO permiso : rol.getPermisosPorEntidad()) {
                     if (permiso == null || permiso.getEntidad() == null) {
                         continue;
                     }
 
-                    if (PermisosApp.CAMBIAR_CONTRASENA_PROPIA.equals(permiso.getPermiso())
+                    if (PermisosInterfaz.CAMBIAR_CONTRASENA_PROPIA.equals(permiso.getPermiso())
                             && "USUARIO".equals(permiso.getEntidad())) {
                         cambiarContrasena.setValue(true);
                     }
 
-                    if (PermisosApp.ESCRITURA.equals(permiso.getPermiso())) {
+                    if (PermisosInterfaz.ESCRITURA.equals(permiso.getPermiso())) {
                         escritura.select(permiso.getEntidad());
-                    } else if (PermisosApp.LECTURA.equals(permiso.getPermiso())) {
+                    } else if (PermisosInterfaz.LECTURA.equals(permiso.getPermiso())) {
                         lectura.select(permiso.getEntidad());
-                    } else if (PermisosApp.LECTURA_DATOS_PROPIOS.equals(permiso.getPermiso())) {
+                    } else if (PermisosInterfaz.LECTURA_DATOS_PROPIOS.equals(permiso.getPermiso())) {
                         propios.select(permiso.getEntidad());
                     }
                 }
@@ -289,12 +286,12 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
                 return;
             }
             Set<String> permisos = new HashSet<>();
-            agregarPermisos(permisos, PermisosApp.ESCRITURA, escritura.getSelectedItems());
-            agregarPermisos(permisos, PermisosApp.LECTURA, lectura.getSelectedItems());
-            agregarPermisos(permisos, PermisosApp.LECTURA_DATOS_PROPIOS, propios.getSelectedItems());
+            agregarPermisos(permisos, PermisosInterfaz.ESCRITURA, escritura.getSelectedItems());
+            agregarPermisos(permisos, PermisosInterfaz.LECTURA, lectura.getSelectedItems());
+            agregarPermisos(permisos, PermisosInterfaz.LECTURA_DATOS_PROPIOS, propios.getSelectedItems());
 
             if (cambiarContrasena.getValue()) {
-                permisos.add(PermisosApp.CAMBIAR_CONTRASENA_PROPIA + " · USUARIO");
+                permisos.add(PermisosInterfaz.CAMBIAR_CONTRASENA_PROPIA + " · USUARIO");
             }
 
             boolean nombreVacio = nombre.isBlank();
@@ -369,20 +366,14 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
                 + "Las pruebas y su autoría se conservarán. Restablecer la habilitación no recuperará las asignaciones. ¿Desea continuar?");
 
         Button confirmar = new Button("Confirmar",
-                new ComponentEventListener<ClickEvent<Button>>() {
-                    @Override
-                    public void onComponentEvent(ClickEvent<Button> evento) {
-                        datos.setConfirmarDesvinculacionFiscalia(retiraFiscalia);
-                        aviso.close();
-                        guardarRol(rol, datos, dialogo);
-                    }
+                evento -> {
+                    datos.setConfirmarDesvinculacionFiscalia(retiraFiscalia);
+                    aviso.close();
+                    guardarRol(rol, datos, dialogo);
                 });
         Button cancelar = new Button("Cancelar",
-                new ComponentEventListener<ClickEvent<Button>>() {
-                    @Override
-                    public void onComponentEvent(ClickEvent<Button> evento) {
-                        aviso.close();
-                    }
+                evento -> {
+                    aviso.close();
                 });
         aviso.add(new VerticalLayout(mensaje, new HorizontalLayout(confirmar, cancelar)));
         aviso.open();
@@ -410,10 +401,10 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
     }
 
     private String nombrePermiso(String permiso) {
-        if (PermisosApp.ESCRITURA.equals(permiso)) {
+        if (PermisosInterfaz.ESCRITURA.equals(permiso)) {
             return "Escritura";
         }
-        if (PermisosApp.LECTURA.equals(permiso)) {
+        if (PermisosInterfaz.LECTURA.equals(permiso)) {
             return "Lectura";
         }
         return "Lectura de datos propios";
@@ -462,7 +453,7 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
         VerticalLayout opciones = new VerticalLayout();
         opciones.setPadding(false);
         opciones.add(selector);
-        if (!PermisosApp.LECTURA_DATOS_PROPIOS.equals(permiso)) {
+        if (!PermisosInterfaz.LECTURA_DATOS_PROPIOS.equals(permiso)) {
             Button seleccionar = new Button("Seleccionar todas", evento -> selector.select(entidadesPara(permiso)));
             Button deseleccionar = new Button("Deseleccionar todas", evento -> selector.clear());
             opciones.add(new HorizontalLayout(seleccionar, deseleccionar));
@@ -480,8 +471,8 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
         List<String> opciones = new java.util.ArrayList<>();
 
         for (String entidad : entidadesDisponibles) {
-            for (String permiso : PermisosApp.todos()) {
-                if (PermisosApp.LECTURA_DATOS_PROPIOS.equals(permiso)
+            for (String permiso : PermisosInterfaz.tiposPermiso()) {
+                if (PermisosInterfaz.LECTURA_DATOS_PROPIOS.equals(permiso)
                         && !List.of("USUARIO", "CONTRATO_VIGILANCIA", "ASALTANTE", "CASO_JUDICIAL",
                                 "SENTENCIA_ASALTANTE", "PRUEBA_DEFENSA", "PRUEBA_CULPABILIDAD").contains(entidad)) {
                     continue;
@@ -616,9 +607,9 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
         contenido.setPadding(false);
         contenido.setSpacing(true);
         String[] tipos = {
-                PermisosApp.LECTURA,
-                PermisosApp.ESCRITURA,
-                PermisosApp.LECTURA_DATOS_PROPIOS
+                PermisosInterfaz.LECTURA,
+                PermisosInterfaz.ESCRITURA,
+                PermisosInterfaz.LECTURA_DATOS_PROPIOS
         };
         for (String tipo : tipos) {
             StringBuilder entidades = new StringBuilder();
@@ -636,9 +627,9 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
                 continue;
             }
             String titulo;
-            if (PermisosApp.LECTURA.equals(tipo)) {
+            if (PermisosInterfaz.LECTURA.equals(tipo)) {
                 titulo = "Lectura";
-            } else if (PermisosApp.ESCRITURA.equals(tipo)) {
+            } else if (PermisosInterfaz.ESCRITURA.equals(tipo)) {
                 titulo = "Escritura";
             } else {
                 titulo = "Lectura de datos propios";
@@ -654,7 +645,7 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
 
         if (rol.getPermisosPorEntidad() != null) {
             for (RolPermisoEntidadDTO permiso : rol.getPermisosPorEntidad()) {
-                if (permiso != null && PermisosApp.CAMBIAR_CONTRASENA_PROPIA.equals(permiso.getPermiso())
+                if (permiso != null && PermisosInterfaz.CAMBIAR_CONTRASENA_PROPIA.equals(permiso.getPermiso())
                         && "USUARIO".equals(permiso.getEntidad())) {
                     contenido.add(new Span("Puede cambiar su propia contraseña."));
                     break;
@@ -676,34 +667,24 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
         valorBusqueda.setClearButtonVisible(true);
         valorBusqueda.setVisible(false);
         criterioBusqueda.addValueChangeListener(
-                new com.vaadin.flow.component.HasValue.ValueChangeListener<com.vaadin.flow.component.AbstractField.ComponentValueChangeEvent<Select<String>, String>>() {
-                    @Override
-                    public void valueChanged(
-                            com.vaadin.flow.component.AbstractField.ComponentValueChangeEvent<Select<String>, String> evento) {
-                        valorBusqueda.clear();
-                        valorBusqueda.setVisible(!"Todas".equals(evento.getValue()));
-                        valorBusqueda.setLabel(evento.getValue());
-                    }
+                evento -> {
+                    valorBusqueda.clear();
+                    valorBusqueda.setVisible(!"Todas".equals(evento.getValue()));
+                    valorBusqueda.setLabel(evento.getValue());
                 });
     }
 
     private HorizontalLayout crearBarraBusqueda() {
         Button buscar = new Button("Buscar",
-                new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
-                    @Override
-                    public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) {
-                        aplicarFiltros();
-                    }
+                evento -> {
+                    aplicarFiltros();
                 });
         Button limpiar = new Button("Limpiar",
-                new com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>>() {
-                    @Override
-                    public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> evento) {
-                        criterioBusqueda.setValue("Todas");
-                        valorBusqueda.clear();
-                        filtroEstado.setValue("Todos");
-                        aplicarFiltros();
-                    }
+                evento -> {
+                    criterioBusqueda.setValue("Todas");
+                    valorBusqueda.clear();
+                    filtroEstado.setValue("Todos");
+                    aplicarFiltros();
                 });
         HorizontalLayout barra = new HorizontalLayout(criterioBusqueda, valorBusqueda, filtroEstado, buscar, limpiar);
         barra.setAlignItems(HorizontalLayout.Alignment.END);
@@ -725,16 +706,16 @@ public class RolesView extends VerticalLayout implements BeforeEnterObserver {
 
     private boolean coincideCriterio(RolDTO dato, String criterio, String texto) {
         if ("Código".equals(criterio)) {
-            return NormalizadorBusqueda.normalizar(dato.getCodigo()).contains(texto);
+            return NormalizadorBusqueda.contiene(dato.getCodigo(), texto);
         }
         if ("Nombre".equals(criterio)) {
-            return NormalizadorBusqueda.normalizar(dato.getNombre()).contains(texto);
+            return NormalizadorBusqueda.contiene(dato.getNombre(), texto);
         }
         if ("Prefijo".equals(criterio)) {
-            return NormalizadorBusqueda.normalizar(dato.getPrefijo()).contains(texto);
+            return NormalizadorBusqueda.contiene(dato.getPrefijo(), texto);
         }
         if ("Descripción".equals(criterio)) {
-            return NormalizadorBusqueda.normalizar(dato.getDescripcion()).contains(texto);
+            return NormalizadorBusqueda.contiene(dato.getDescripcion(), texto);
         }
         return true;
     }

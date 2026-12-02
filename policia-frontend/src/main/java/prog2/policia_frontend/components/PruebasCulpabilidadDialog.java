@@ -14,7 +14,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientResponseException;
-import prog2.policia_frontend.clients.CasoJudicialClient;
+import prog2.policia_frontend.clients.PruebasClient;
 import prog2.policia_frontend.dtos.PruebaCulpabilidadDTO;
 import prog2.policia_frontend.security.PermisosInterfaz;
 import prog2.policia_frontend.utils.ErrorBackendUtils;
@@ -23,7 +23,7 @@ import prog2.policia_frontend.utils.NotificacionUtils;
 
 /** Consulta pruebas históricas y confirma presentaciones textuales irreversibles. */
 public class PruebasCulpabilidadDialog extends Dialog {
-    private final CasoJudicialClient client;
+    private final PruebasClient client;
     private final PermisosInterfaz permisos;
     private final String caso;
     private final TextArea descripcion = new TextArea("Descripción de la prueba");
@@ -33,7 +33,7 @@ public class PruebasCulpabilidadDialog extends Dialog {
     private final TextField busqueda = new TextField("Buscar");
     private List<PruebaCulpabilidadDTO> datos = List.of();
 
-    public PruebasCulpabilidadDialog(CasoJudicialClient client, PermisosInterfaz permisos,
+    public PruebasCulpabilidadDialog(PruebasClient client, PermisosInterfaz permisos,
             String caso, boolean permitirPresentacion) {
         this.client = client;
         this.permisos = permisos;
@@ -129,7 +129,7 @@ public class PruebasCulpabilidadDialog extends Dialog {
                 case "Fecha de presentación" -> prueba.getFechaPresentacion();
                 default -> "";
             };
-            if ("Todas".equals(criterio.getValue()) || NormalizadorBusqueda.normalizar(valor).contains(texto)) {
+            if ("Todas".equals(criterio.getValue()) || NormalizadorBusqueda.contiene(valor, texto)) {
                 filtrados.add(prueba);
             }
         }

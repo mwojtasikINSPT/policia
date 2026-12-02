@@ -8,7 +8,7 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import prog2.policia_frontend.dtos.ContratoVigilanciaDTO;
-import prog2.policia_frontend.dtos.UsuarioDTO;
+import prog2.policia_frontend.dtos.ProfesionalDisponibleDTO;
 import prog2.policia_frontend.security.SesionUsuario;
 
 // Se comunica con los endpoints de contratos de vigilancia.
@@ -28,21 +28,19 @@ public class ContratoVigilanciaClient {
     public List<ContratoVigilanciaDTO> listar() {
         String ruta = "/contratos-vigilancia";
         List<ContratoVigilanciaDTO> contratos = restClient.get().uri(ruta)
-                .headers(new java.util.function.Consumer<org.springframework.http.HttpHeaders>() {
-                    @Override public void accept(org.springframework.http.HttpHeaders headers) { sesionUsuario.aplicarAutenticacion(headers); }
-                }).retrieve().body(new ParameterizedTypeReference<List<ContratoVigilanciaDTO>>() {});
+                .headers(sesionUsuario::aplicarAutenticacion).retrieve().body(new ParameterizedTypeReference<List<ContratoVigilanciaDTO>>() {});
         return contratos == null ? List.of() : contratos;
     }
 
     // Consulta vigilantes activos sin otro contrato en la fecha seleccionada.
-    public List<UsuarioDTO> listarVigilantesDisponibles(LocalDate fecha, String contratoCodigo) {
+    public List<ProfesionalDisponibleDTO> listarVigilantesDisponibles(LocalDate fecha, String contratoCodigo) {
         String ruta = "/contratos-vigilancia/vigilantes-disponibles?fecha=" + fecha;
         if (contratoCodigo != null) {
             ruta += "&contratoCodigo=" + contratoCodigo;
         }
-        List<UsuarioDTO> usuarios = restClient.get().uri(ruta)
+        List<ProfesionalDisponibleDTO> usuarios = restClient.get().uri(ruta)
                 .headers(sesionUsuario::aplicarAutenticacion)
-                .retrieve().body(new ParameterizedTypeReference<List<UsuarioDTO>>() {});
+                .retrieve().body(new ParameterizedTypeReference<List<ProfesionalDisponibleDTO>>() {});
         return usuarios == null ? List.of() : usuarios;
     }
 

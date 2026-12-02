@@ -1,5 +1,6 @@
 package prog2.policia_frontend.security;
 
+import java.util.List;
 import com.vaadin.flow.spring.annotation.VaadinSessionScope;
 
 import org.springframework.stereotype.Component;
@@ -25,6 +26,15 @@ import prog2.policia_frontend.views.MisCasosFiscaliaView;
 @VaadinSessionScope
 public class PermisosInterfaz {
 
+    public static final String LECTURA = "LECTURA";
+    public static final String ESCRITURA = "ESCRITURA";
+    public static final String LECTURA_DATOS_PROPIOS = "LECTURA_DATOS_PROPIOS";
+    public static final String CAMBIAR_CONTRASENA_PROPIA = "CAMBIAR_CONTRASENA_PROPIA";
+
+    public static List<String> tiposPermiso() {
+        return List.of(LECTURA, ESCRITURA, LECTURA_DATOS_PROPIOS);
+    }
+
     private final SesionUsuario sesionUsuario;
 
     public PermisosInterfaz(SesionUsuario sesionUsuario) {
@@ -32,15 +42,15 @@ public class PermisosInterfaz {
     }
 
     public boolean puedeLeer(String entidad) {
-        return sesionUsuario.tienePermiso(PermisosApp.LECTURA + "_" + entidad);
+        return sesionUsuario.tienePermiso(LECTURA + "_" + entidad);
     }
 
     public boolean puedeEscribir(String entidad) {
-        return sesionUsuario.tienePermiso(PermisosApp.ESCRITURA + "_" + entidad);
+        return sesionUsuario.tienePermiso(ESCRITURA + "_" + entidad);
     }
 
     public boolean puedeLeerPropios(String entidad) {
-        return sesionUsuario.tienePermiso(PermisosApp.LECTURA_DATOS_PROPIOS + "_" + entidad);
+        return sesionUsuario.tienePermiso(LECTURA_DATOS_PROPIOS + "_" + entidad);
     }
 
     public boolean puedeLeerGeneralOPropios(String entidad) {
@@ -173,7 +183,7 @@ public class PermisosInterfaz {
     }
 
     public boolean puedeCambiarContrasena() {
-        return sesionUsuario.tienePermiso(PermisosApp.CAMBIAR_CONTRASENA_PROPIA + "_USUARIO");
+        return sesionUsuario.tienePermiso(CAMBIAR_CONTRASENA_PROPIA + "_USUARIO");
     }
 
     public boolean puedeAsignarAbogados() {

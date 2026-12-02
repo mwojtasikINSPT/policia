@@ -19,7 +19,7 @@ import com.vaadin.flow.router.Route;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientResponseException;
 import prog2.policia_frontend.clients.CasoJudicialClient;
-import prog2.policia_frontend.clients.PruebaDefensaClient;
+import prog2.policia_frontend.clients.PruebasClient;
 import prog2.policia_frontend.components.PaginadorGrid;
 import prog2.policia_frontend.components.PruebasCulpabilidadDialog;
 import prog2.policia_frontend.components.PruebasDefensaDialog;
@@ -37,7 +37,7 @@ import prog2.policia_frontend.utils.NotificacionUtils;
 @PageTitle("Mis casos de fiscalía | Sistema Policial")
 public class MisCasosFiscaliaView extends VerticalLayout implements BeforeEnterObserver {
     private final CasoJudicialClient client;
-    private final PruebaDefensaClient defensa;
+    private final PruebasClient pruebasClient;
     private final PermisosInterfaz permisos;
     private final Grid<CasoJudicialDTO> tabla = new Grid<>(CasoJudicialDTO.class, false);
     private final PaginadorGrid<CasoJudicialDTO> paginador = new PaginadorGrid<>(tabla, 10);
@@ -46,8 +46,8 @@ public class MisCasosFiscaliaView extends VerticalLayout implements BeforeEnterO
     private final TextField busqueda = new TextField("Buscar");
     private List<CasoJudicialDTO> datos = List.of();
 
-    public MisCasosFiscaliaView(CasoJudicialClient client, PruebaDefensaClient defensa, PermisosInterfaz permisos) {
-        this.client = client; this.defensa = defensa; this.permisos = permisos;
+    public MisCasosFiscaliaView(CasoJudicialClient client, PruebasClient pruebasClient, PermisosInterfaz permisos) {
+        this.client = client; this.pruebasClient = pruebasClient; this.permisos = permisos;
         tabla.addColumn(CasoJudicialDTO::getCodigo).setHeader("Caso");
         tabla.addColumn(CasoJudicialDTO::getAsaltoCodigo).setHeader("Asalto");
         tabla.addColumn(CasoJudicialDTO::getJuezCodigo).setHeader("Juez");
@@ -114,7 +114,7 @@ public class MisCasosFiscaliaView extends VerticalLayout implements BeforeEnterO
                 case "Juez" -> caso.getJuezCodigo();
                 default -> "";
             };
-            if ("Todas".equals(criterio.getValue()) || NormalizadorBusqueda.normalizar(valor).contains(texto)) { filtrados.add(caso); }
+            if ("Todas".equals(criterio.getValue()) || NormalizadorBusqueda.contiene(valor, texto)) { filtrados.add(caso); }
         }
         paginador.setItems(filtrados);
     }
@@ -122,7 +122,7 @@ public class MisCasosFiscaliaView extends VerticalLayout implements BeforeEnterO
     private void abrirPruebas(String codigo) {
         try {
             CasoJudicialDTO caso = client.consultarCasoFiscalia(codigo);
-            new PruebasCulpabilidadDialog(client, permisos, codigo,
+            new PruebasCulpabilidadDialog(pruebasClient, permisos, codigo,
                     Boolean.TRUE.equals(caso.getActivo()) && !"CERRADO".equals(caso.getEstado())).open();
         } catch (RestClientResponseException | ResourceAccessException ex) { mostrarError(ex); }
     }
@@ -141,7 +141,7 @@ public class MisCasosFiscaliaView extends VerticalLayout implements BeforeEnterO
                 participantes.addColumn(a -> Boolean.TRUE.equals(a.getActivo()) ? "Activo" : "Inactivo").setHeader("Estado");
                 if (permisos.puedeConsultarPruebas()) {
                     participantes.addComponentColumn(a -> new Button("Pruebas de defensa", e ->
-                            new PruebasDefensaDialog(defensa, permisos, a.getCodigo(), codigo, false).open()));
+                            new PruebasDefensaDialog(pruebasClient, permisos, a.getCodigo(), codigo, false).open()));
                 }
                 participantes.setItems(client.listarAsaltantesFiscalia(codigo));
                 for (Grid.Column<AsaltanteDTO> columna : participantes.getColumns()) {

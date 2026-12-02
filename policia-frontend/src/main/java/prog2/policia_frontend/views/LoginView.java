@@ -20,15 +20,11 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientResponseException;
 
 import com.vaadin.flow.component.AttachEvent;
-import com.vaadin.flow.component.ClickEvent;
-import com.vaadin.flow.component.ComponentEventListener;
 import com.vaadin.flow.component.DetachEvent;
-import com.vaadin.flow.component.PollEvent;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.shared.Registration;
 
-import prog2.policia_frontend.clients.AutenticacionClient;
-import prog2.policia_frontend.clients.EstadoBackendClient;
+import prog2.policia_frontend.clients.IngresoClient;
 import prog2.policia_frontend.security.ResultadoAutenticacion;
 import prog2.policia_frontend.security.SesionUsuario;
 import prog2.policia_frontend.utils.NotificacionUtils;
@@ -38,9 +34,8 @@ import prog2.policia_frontend.utils.NotificacionUtils;
 @StyleSheet("context://styles/login.css")
 public class LoginView extends VerticalLayout implements BeforeEnterObserver {
 
-    private final AutenticacionClient autenticacionClient;
+    private final IngresoClient ingresoClient;
     private final SesionUsuario sesionUsuario;
-    private final EstadoBackendClient estadoBackendClient;
     private volatile boolean backendDisponible;
     private Thread hiloConexion;
     private UI uiConexion;
@@ -51,11 +46,9 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
     private final Span mensajeConexion = new Span("Conectando con el servidor...");
     private final Button botonIniciar = new Button("Iniciar sistema");
 
-    public LoginView(AutenticacionClient autenticacionClient, SesionUsuario sesionUsuario,
-            EstadoBackendClient estadoBackendClient) {
-        this.autenticacionClient = autenticacionClient;
+    public LoginView(IngresoClient ingresoClient, SesionUsuario sesionUsuario) {
+        this.ingresoClient = ingresoClient;
         this.sesionUsuario = sesionUsuario;
-        this.estadoBackendClient = estadoBackendClient;
 
         configurarVista();
         configurarFormularioLogin();
@@ -85,14 +78,11 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         formularioLogin.setVisible(false);
 
         mensajeConexion.setVisible(false);
-        botonIniciar.addClickListener(new ComponentEventListener<ClickEvent<Button>>() {
-            @Override
-            public void onComponentEvent(ClickEvent<Button> evento) {
-                botonIniciar.setVisible(false);
-                mensajeConexion.setVisible(true);
-                UI.getCurrent().getPage().executeJs("fetch($0, {mode: 'no-cors', cache: 'no-store'}).catch(function() {});", estadoBackendClient.getUrlEstado());
-                iniciarComprobacion();
-            }
+        botonIniciar.addClickListener(evento -> {
+            botonIniciar.setVisible(false);
+            mensajeConexion.setVisible(true);
+            UI.getCurrent().getPage().executeJs("fetch($0, {mode: 'no-cors', cache: 'no-store'}).catch(function() {});", ingresoClient.getUrlEstado());
+            iniciarComprobacion();
         });
 
         VerticalLayout tarjeta = new VerticalLayout(titulo, subtitulo, botonIniciar, mensajeConexion, formularioLogin);
@@ -136,7 +126,7 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         formularioLogin.setEnabled(false);
 
         try {
-            ResultadoAutenticacion resultado = autenticacionClient.autenticar(codigoIngresado, contrasenaIngresada);
+            ResultadoAutenticacion resultado = ingresoClient.autenticar(codigoIngresado, contrasenaIngresada);
             sesionUsuario.iniciarSesion(resultado, contrasenaIngresada);
             UI.getCurrent().navigate(InicioView.class);
 
@@ -202,20 +192,17 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         backendDisponible = false;
 
         //Cuando el backend responde OK, el hilo termina
-        hiloConexion = Thread.ofVirtual().start(new Runnable() {
-            @Override
-            public void run() {
-                while (!Thread.currentThread().isInterrupted()) {
-                    if (estadoBackendClient.estaDisponible()) {
-                        backendDisponible = true;
-                        return;
-                    }
-                    try {
-                        Thread.sleep(2000);
-                    } catch (InterruptedException excepcion) {
-                        Thread.currentThread().interrupt();
-                        return;
-                    }
+        hiloConexion = Thread.ofVirtual().start(() -> {
+            while (!Thread.currentThread().isInterrupted()) {
+                if (ingresoClient.estaDisponible()) {
+                    backendDisponible = true;
+                    return;
+                }
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException excepcion) {
+                    Thread.currentThread().interrupt();
+                    return;
                 }
             }
         });
@@ -233,14 +220,11 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
 
         formularioLogin.setVisible(false);
 
-        registroConsulta = uiConexion.addPollListener(new ComponentEventListener<PollEvent>() {
-            @Override
-            public void onComponentEvent(PollEvent consulta) {
-                if (backendDisponible) {
-                    detenerComprobacion();
-                    mensajeConexion.setVisible(false);
-                    formularioLogin.setVisible(true);
-                }
+        registroConsulta = uiConexion.addPollListener(consulta -> {
+            if (backendDisponible) {
+                detenerComprobacion();
+                mensajeConexion.setVisible(false);
+                formularioLogin.setVisible(true);
             }
         });
 

@@ -6,10 +6,6 @@ import java.util.List;
 import java.util.Map;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.ComponentEventListener;
-import com.vaadin.flow.component.ClickEvent;
-import com.vaadin.flow.component.AbstractField.ComponentValueChangeEvent;
-import com.vaadin.flow.component.HasValue.ValueChangeListener;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.dialog.Dialog;
@@ -100,33 +96,27 @@ public class SucursalesView extends VerticalLayout implements BeforeEnterObserve
         });
         filtroEntidad.setVisible(false);
 
-        filtroTipoBusqueda.addValueChangeListener(new ValueChangeListener<ComponentValueChangeEvent<Select<String>, String>>() {
-            @Override public void valueChanged(ComponentValueChangeEvent<Select<String>, String> evento) {
-                String criterio = evento.getValue();
-                filtroTexto.setVisible("Código".equals(criterio) || "Domicilio".equals(criterio));
-                filtroTexto.setLabel("Código".equals(criterio) ? "Código" : "Domicilio");
-                filtroEntidad.setVisible("Entidad bancaria".equals(criterio));
-                filtroTexto.clear();
-                filtroEntidad.clear();
-            }
+        filtroTipoBusqueda.addValueChangeListener(evento -> {
+            String criterio = evento.getValue();
+            filtroTexto.setVisible("Código".equals(criterio) || "Domicilio".equals(criterio));
+            filtroTexto.setLabel("Código".equals(criterio) ? "Código" : "Domicilio");
+            filtroEntidad.setVisible("Entidad bancaria".equals(criterio));
+            filtroTexto.clear();
+            filtroEntidad.clear();
         });
 
         filtroEstado.setLabel("Estado");
         filtroEstado.setItems("Todas", "Activas", "Inactivas");
         filtroEstado.setValue("Todas");
 
-        botonBuscar.addClickListener(new ComponentEventListener<ClickEvent<Button>>() {
-            @Override public void onComponentEvent(ClickEvent<Button> evento) { aplicarFiltros(); }
-        });
+        botonBuscar.addClickListener(evento -> { aplicarFiltros(); });
 
-        botonLimpiar.addClickListener(new ComponentEventListener<ClickEvent<Button>>() {
-            @Override public void onComponentEvent(ClickEvent<Button> evento) {
-                filtroTexto.clear();
-                filtroTipoBusqueda.setValue("Todas");
-                filtroEntidad.clear();
-                filtroEstado.setValue("Todas");
-                aplicarFiltros();
-            }
+        botonLimpiar.addClickListener(evento -> {
+            filtroTexto.clear();
+            filtroTipoBusqueda.setValue("Todas");
+            filtroEntidad.clear();
+            filtroEstado.setValue("Todas");
+            aplicarFiltros();
         });
     }
 
@@ -446,10 +436,10 @@ public class SucursalesView extends VerticalLayout implements BeforeEnterObserve
 
     private boolean coincideCriterio(SucursalDTO sucursal, String criterio, String texto, EntidadBancariaDTO entidad) {
         if ("Código".equals(criterio)) {
-            return NormalizadorBusqueda.normalizar(sucursal.getCodigo()).contains(texto);
+            return NormalizadorBusqueda.contiene(sucursal.getCodigo(), texto);
         }
         if ("Domicilio".equals(criterio)) {
-            return NormalizadorBusqueda.normalizar(sucursal.getDomicilio()).contains(texto);
+            return NormalizadorBusqueda.contiene(sucursal.getDomicilio(), texto);
         }
         if ("Entidad bancaria".equals(criterio)) {
             return NormalizadorBusqueda.normalizar(sucursal.getEntidadBancariaCodigo()).equals(NormalizadorBusqueda.normalizar(entidad.getCodigo()));
